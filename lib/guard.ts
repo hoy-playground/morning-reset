@@ -1,9 +1,11 @@
+import type { Lang } from "./config.ts";
+
 // Checks on what the guide may say, and on how often the paid endpoints may be used.
 
 const AVOID = /\b(heal\w*|cure\w*|treat\w*|therap\w*|detox\w*|anxiety|depress\w*|disorder|diagnos\w*|medic\w*|symptom\w*|guarantee\w*|promise\w*|hold your breath|hold the breath)\b/i;
 
 // The guide speaks to "you". These words mean the model is describing its task instead.
-const ECHO = /\b(they|them|their|theirs|acknowledge|sentence|own words|own_words|the person|if given|starting with)\b/i;
+const ECHO = /\b(acknowledge|sentence|own words|own_words|the person|if given|starting with|help them|how they|one part of)\b/i;
 
 /** True if an English line is short, plain and free of medical claims. */
 export function lineIsSafe(line: unknown, maxWords = 18): line is string {
@@ -12,6 +14,18 @@ export function lineIsSafe(line: unknown, maxWords = 18): line is string {
   const words = text.split(/\s+/).length;
   return text.length > 0 && words <= maxWords && !AVOID.test(text) && !ECHO.test(text) && !/[<>{}[\]#*]/.test(text);
 }
+
+const SCRIPT: Record<Lang, RegExp> = { kn: /[\u0C80-\u0CFF]/, hi: /[\u0900-\u097F]/, te: /[\u0C00-\u0C7F]/, en: /[A-Za-z]/ };
+const TODAY: Record<Lang, RegExp> = { kn: /ಇವತ್ತು|ಇಂದು|ಈ ದಿನ/, hi: /आज/, te: /ఈ ?రోజు|ఇవాళ|నేడు/, en: /\bToday\b/ };
+
+/** True if a line is short and wholly in the script of its language. */
+export function lineFits(line: unknown, lang: Lang, maxWords = 14): line is string {
+  if (typeof line !== "string") return false;
+  const text = line.trim();
+  return text.length <= 130 && SCRIPT[lang].test(text) && text.split(/\s+/).length <= maxWords &&
+    (lang === "en" || !/[A-Za-z]/.test(text)) && !/[<>{}[\]#*?]/.test(text);
+}
+export const namesToday = (line: string, lang: Lang) => TODAY[lang].test(line);
 
 const DISTRESS = /\b(suicid\w*|kill (myself|me)|end (my|it all|this) ?(life)?|want to die|wanna die|don'?t want to (live|be alive)|hurt(ing)? myself|harm(ing)? myself|no reason to live|better off dead)\b/i;
 

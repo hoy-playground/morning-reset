@@ -101,14 +101,18 @@ export class Player {
     g.setTargetAtTime(1, s + to, 1.2);
   }
 
-  async start(mood: Mood, pose: Pose, lang: Lang, said: string, quick: boolean) {
+  async start(mood: Mood, pose: Pose, lang: Lang, said: string, quick: boolean, roman: Record<string, string> | null = null) {
     const plan = PLAN[mood], tl = (this.tl = timeline(mood, quick)), lines = LINES[lang];
     this.strikes = strikesFor(mood, tl);
-    this.text = { greet: lines.greet[mood], pose: lines.pose[pose], meet: lines.meet[mood], settle: lines.settle, intention: lines.intention[mood] };
+    const shown = (key: string, text: string) => roman?.[key] ?? text;
+    this.text = {
+      greet: shown(`greet-${mood}`, lines.greet[mood]), pose: shown(`pose-${pose}`, lines.pose[pose]), meet: shown(`meet-${mood}`, lines.meet[mood]),
+      settle: shown("settle", lines.settle), intention: shown(`intention-${mood}`, lines.intention[mood]),
+    };
     // Ask for the new lines straight away; the opening bowl covers the wait.
     const live = fetch("/api/session", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mood, lang, said, day: new Date().getDay() }), signal: AbortSignal.timeout(45_000),
+      body: JSON.stringify({ mood, lang, said, roman: !!roman, day: new Date().getDay() }), signal: AbortSignal.timeout(45_000),
     }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const voice = (line: string) => this.fetchClip(`/api/voice?lang=${lang}&line=${line}`);
     const greet = voice(`greet-${mood}`), settleIn = voice(`pose-${pose}`), breathIn = voice("in"), breathOut = voice("out");

@@ -1,4 +1,4 @@
-/** Full notice, version 1. English only until a lawyer has reviewed it; change NOTICE_VERSION if the meaning changes. */
+/** Full notice, version 2. English only until a lawyer has reviewed it; change NOTICE_VERSION if the meaning changes. */
 export function Notice({ back, onBack }: { back: string; onBack: () => void }) {
   return (
     <main className="page notice" lang="en">
@@ -9,7 +9,7 @@ export function Notice({ back, onBack }: { back: string; onBack: () => void }) {
       <h2>Before you use it</h2>
       <p>You must be 18 or older. Sit or lie down, and never use it while driving. Breathe normally and stop if you feel dizzy or unwell. Ask your doctor first if you are pregnant, have a heart, lung or seizure condition, or are sensitive to sound.</p>
       <h2>What we use, and why</h2>
-      <p>Your mood, language and the day of the week, to prepare your session. If you choose to speak, up to 15 seconds of your voice and the words in it, to find your mood, shape the guide&apos;s words and notice if you may need help. Your internet address is held briefly in memory to limit overuse.</p>
+      <p>Your mood, language and the day of the week, to prepare your session. If you choose to speak, up to 15 seconds of your voice and the words in it, to find your mood, recognise your language, shape the guide&apos;s words and notice if you may need help. Your internet address is held briefly in memory to limit overuse.</p>
       <h2>Who receives it</h2>
       <p>Align Wellness&apos;s server, hosted by Vercel, and Sarvam AI, which processes speech and creates the guide&apos;s voice. Fonts come from Google. The guide&apos;s voice is an AI copy of an Align Wellness practitioner&apos;s voice, used with permission.</p>
       <h2>What we keep</h2>

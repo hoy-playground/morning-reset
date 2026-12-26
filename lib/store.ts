@@ -1,18 +1,18 @@
 // Everything the app remembers stays in this browser.
 import { isLang, type Lang } from "./config.ts";
 
-export const NOTICE_VERSION = 1;
+export const NOTICE_VERSION = 2;
 type Consent = { version: number; at: string } | null;
-export type Saved = { lang: Lang; agreed: Consent; voice: Consent; days: string[]; after: { day: string; answer: string }[] };
+export type Saved = { lang: Lang; roman: boolean; agreed: Consent; voice: Consent; days: string[]; after: { day: string; answer: string }[] };
 const KEY = "morning-reset";
-const EMPTY: Saved = { lang: "kn", agreed: null, voice: null, days: [], after: [] };
+const EMPTY: Saved = { lang: "kn", roman: false, agreed: null, voice: null, days: [], after: [] };
 
 export function load(): Saved {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     const consent = (c: Consent) => (c?.version === NOTICE_VERSION ? c : null);
     return {
-      lang: isLang(s.lang) ? s.lang : EMPTY.lang, agreed: consent(s.agreed), voice: consent(s.voice),
+      lang: isLang(s.lang) ? s.lang : EMPTY.lang, roman: s.roman === true, agreed: consent(s.agreed), voice: consent(s.voice),
       days: Array.isArray(s.days) ? s.days : [], after: Array.isArray(s.after) ? s.after : [],
     };
   } catch { return EMPTY; }

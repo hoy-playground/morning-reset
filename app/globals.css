@@ -10,6 +10,8 @@ p { margin: 0; }
 .langs { display: flex; gap: 4px; }
 .langs button { flex: 1; height: 44px; padding: 0; border-radius: 22px; font-size: 16px; font-weight: 500; }
 .langs [aria-pressed="true"] { background: var(--ink); color: #fff; }
+.script { align-self: flex-start; min-height: 44px; padding: 0; margin-bottom: -12px; font-size: 16px; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; }
+.script[aria-pressed="true"]::after { content: " \2713"; font-weight: 600; }
 .brand { margin-top: 16px; font-size: 16px; color: var(--soft); }
 .brand b { font-weight: 600; color: var(--ink); }
 h1 { margin: 0; font-weight: 600; line-height: 1.25; }

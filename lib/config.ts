@@ -5,6 +5,7 @@ export type Mood = (typeof MOODS)[number];
 
 export const LANG_CODE: Record<Lang, string> = { kn: "kn-IN", hi: "hi-IN", te: "te-IN", en: "en-IN" };
 export const LANG_NAME: Record<Lang, string> = { kn: "ಕನ್ನಡ", hi: "हिन्दी", te: "తెలుగు", en: "English" };
+export const LANG_ENGLISH: Record<Lang, string> = { kn: "Kannada", hi: "Hindi", te: "Telugu", en: "English" };
 
 export type Pose = "sit" | "lie";
 

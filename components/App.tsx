@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LANGS, LANG_NAME, MOODS, PLAN, streak, type Lang, type Mood, type Pose } from "../lib/config.ts";
-import { COPY } from "../lib/copy.ts";
+import { LANGS, LANG_ENGLISH, LANG_NAME, MOODS, PLAN, streak, type Lang, type Mood, type Pose } from "../lib/config.ts";
+import { COPY, type Copy } from "../lib/copy.ts";
 import { Player } from "../lib/player.ts";
 import { Recorder } from "../lib/recorder.ts";
 import { consentNow, load, save, today, type Saved } from "../lib/store.ts";
@@ -34,6 +34,8 @@ export function App() {
   const [pose, setPose] = useState<Pose>("sit");
   const said = useRef("");
   const [after, setAfter] = useState("");
+  const [followed, setFollowed] = useState(false);
+  const [roman, setRoman] = useState<{ lang: Lang; copy: Copy; lines: Record<string, string> } | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const player = useRef<Player | null>(null);
@@ -48,6 +50,17 @@ export function App() {
   useEffect(() => { if (saved) document.documentElement.lang = saved.lang; }, [saved]);
   useEffect(() => { window.scrollTo(0, 0); }, [screen]);
 
+  // English letters for people who speak a language but can't read its script. If they can't be fetched, the script stays.
+  const wanted = saved?.roman && saved.lang !== "en" ? saved.lang : null;
+  useEffect(() => {
+    if (!wanted) return;
+    let gone = false;
+    fetch(`/api/roman?lang=${wanted}`).then((r) => (r.ok ? r.json() : null)).then((got) => {
+      if (got && !gone) setRoman({ lang: wanted, copy: { ...COPY[wanted], ...got.copy }, lines: got.lines });
+    }).catch(() => undefined);
+    return () => { gone = true; };
+  }, [wanted]);
+
   const update = useCallback((change: Partial<Saved>) => setSaved((s) => {
     const next = { ...s!, ...change };
     save(next);
@@ -55,13 +68,15 @@ export function App() {
   }), []);
 
   if (!saved) return <main className="page" />;
-  const t = COPY[saved.lang], lang: Lang = saved.lang;
+  const lang: Lang = saved.lang, letters = wanted && roman?.lang === wanted ? roman : null;
+  const t = letters?.copy ?? COPY[lang];
 
   const quiet = () => { recorder.current?.cancel(); recorder.current = null; player.current?.stop(); player.current = null; };
   const go = (next: Screen) => () => { quiet(); setBusy(false); setMessage(""); setScreen(next); };
 
   /** The mood is known; now ask how the person would like to rest. */
   const choose = (next: Mood, feltLow: boolean, words = "") => {
+    setFollowed(!!words);
     player.current ??= new Player(); // starts loading the bowls straight away
     player.current.mode("playback");
     said.current = words;
@@ -72,7 +87,7 @@ export function App() {
     player.current = p;
     void p.resume();
     setPose(how); setScreen("session");
-    void p.start(mood, how, lang, said.current, new URLSearchParams(location.search).has("quick"));
+    void p.start(mood, how, lang, said.current, new URLSearchParams(location.search).has("quick"), letters?.lines ?? null);
   };
 
   const listen = async () => {
@@ -95,6 +110,7 @@ export function App() {
       if (heard?.distress) { quiet(); setBusy(false); setScreen("help"); return; }
       if (!heard?.mood) return giveUp();
       recorder.current = null; setBusy(false);
+      if (heard.lang !== lang) update({ lang: heard.lang });
       choose(heard.mood, heard.mood === "ease", heard.said);
     } catch { giveUp(); }
   };
@@ -113,6 +129,9 @@ export function App() {
       {LANGS.map((l) => <button key={l} lang={l} aria-pressed={l === lang} onClick={() => { setMessage(""); update({ lang: l }); }}>{LANG_NAME[l]}</button>)}
     </nav>
   );
+  const script = lang !== "en" && (
+    <button className="script" lang="en" aria-pressed={saved.roman} onClick={() => update({ roman: !saved.roman })}>Show {LANG_ENGLISH[lang]} in English letters</button>
+  );
   const brand = <p className="brand" lang="en"><b>Morning Reset</b> by Align Wellness</p>;
   const back = (to: Screen = "home") => <button className="back" onClick={go(saved.agreed ? to : "welcome")}>{t.back}</button>;
   const talk = <button className="quiet" onClick={go("help")}>{t.talk}</button>;
@@ -120,7 +139,7 @@ export function App() {
 
   if (screen === "welcome") return (
     <main className="page">
-      {languages}{brand}
+      {languages}{script}{brand}
       <h1 className="h-first">{t.first}</h1>
       <div className="points"><p><b>{t.s4}</b></p><p>{t.s1}</p><p>{t.s2}</p><p>{t.s3}</p><p>{t.data}</p></div>
       <button className="link left" onClick={openNotice}>{t.full}</button>
@@ -134,7 +153,7 @@ export function App() {
 
   if (screen === "home") return (
     <main className="page">
-      {languages}{brand}
+      {languages}{script}{brand}
       <h1 className="h-home">{t.hello}</h1>
       <p className="ask">{t.ask}</p>
       <p className="message" role="status">{message}</p>
@@ -172,6 +191,7 @@ export function App() {
   if (screen === "pose") return (
     <main className="page">
       {back()}
+      {followed && languages}
       <h1 className="h-inner">{t.poseTitle}</h1>
       <p className="ask">{t.poseBody}</p>
       <div className="poses" style={{ "--deep": PLAN[mood].deep } as React.CSSProperties}>

@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LANGS, MOODS, PLAN, partAt, streak, strikesFor, timeline } from "../lib/config.ts";
-import { allow, lineIsSafe, soundsLikeCrisis } from "../lib/guard.ts";
+import { allow, lineFits, lineIsSafe, namesToday, soundsLikeCrisis } from "../lib/guard.ts";
 import { COPY } from "../lib/copy.ts";
-import { LINES, fixedLine } from "../lib/lines.ts";
+import { LINES, STYLE, allFixed, fixedLine } from "../lib/lines.ts";
 
 test("every full session is exactly five minutes, with two minutes of whole breaths", () => {
   for (const m of MOODS) {
@@ -64,4 +64,13 @@ test("the picture's strikes are in order, inside the session, and use real bowls
     assert.ok(all.every((s, i) => s.at < tl.end && s.bowl >= 0 && s.bowl <= 6 && (i === 0 || s.at >= all[i - 1].at)));
     assert.ok(tl.pose + 7 < tl.lines);
   }
+});
+test("the examples given to the line writer pass our own checks", () => {
+  for (const l of LANGS) {
+    for (const x of [STYLE[l].meet, ...STYLE[l].settle, ...Object.values(LINES[l].meet), ...Object.values(LINES[l].intention)]) assert.ok(lineFits(x, l), `${l} ${x}`);
+    for (const x of Object.values(LINES[l].intention)) assert.ok(namesToday(x, l), x);
+    for (const [key, text] of Object.entries(allFixed(l))) assert.equal(fixedLine(l, key), text);
+  }
+  assert.equal(lineFits("ಇವತ್ತು, gentle pace ಸಾಕು.", "kn"), false);
+  assert.equal(lineFits("आज धीरे चलिए।", "kn"), false);
 });

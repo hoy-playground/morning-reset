@@ -1,6 +1,6 @@
 import { isLang } from "../../../lib/config.ts";
 import { LINES } from "../../../lib/lines.ts";
-import { readMood, speakBulbul, speakCloned, speechToEnglish, translate, writeLines } from "../../../lib/sarvam.ts";
+import { identify, readMood, romanise, speakBulbul, speakCloned, transcribe, writeLines, type Written } from "../../../lib/sarvam.ts";
 
 export const maxDuration = 60;
 
@@ -15,29 +15,40 @@ export async function GET(req: Request) {
     catch (e) { return { product, ok: false, took: Date.now() - start, text: (e as Error).message.replace(" returned 0:", ":") }; }
   };
   const sample = LINES[lang].meet.lift;
-  let bulbul = "", written: string[] = [];
+  let bulbul = "", written: Written | null = null;
   const first = await Promise.all([
     run("Sarvam 105B", async () => {
-      const lines = Object.values(await writeLines("lift", "Sunday", "I slept late and my head is full"));
-      written = lines.filter((l) => l !== null);
-      const text = lines.map((l) => l ?? "(rejected)").join(" / ");
-      if (written.length < 3) throw new Error(`Some lines were unusable: ${text}`);
+      written = await writeLines("lift", "Sunday", "I slept late and my head is full", lang);
+      const text = [written.meet, written.settle, written.intention].map((l) => l ?? "(fixed line used)").join(" / ");
       return { text };
     }),
     run("Voice cloning", async () => ({ text: sample, audio: await speakCloned(sample, lang) })),
     run("Bulbul (backup voice)", async () => ({ text: sample, audio: (bulbul = await speakBulbul(sample, lang)) })),
-    run("Prism", async () => { const m = await readMood("I did not sleep well and I am very tired"); return { text: `Mood: ${m.mood}. Distress: ${m.distress ? "yes" : "no"}` }; }),
+    run("Prism (mood)", async () => { const m = await readMood("I did not sleep well and I am very tired"); return { text: `Mood: ${m.mood}. Distress: ${m.distress ? "yes" : "no"}` }; }),
+    run("Transliteration", async () => ({ text: lang === "en" ? "Not needed for English" : await romanise(sample, lang) })),
+    run("Language identification", async () => {
+      const found = await identify(sample);
+      if (found !== lang) throw new Error(`Expected ${lang}, got ${found}`);
+      return { text: `Recognised: ${found}` };
+    }),
   ]);
   const saaras = await run("Saaras", async () => {
     if (!bulbul) throw new Error("Needs the Bulbul sample to listen to");
-    return { text: await speechToEnglish(new Blob([Buffer.from(bulbul, "base64")], { type: "audio/mpeg" }), lang) };
+    const clip = new Blob([Buffer.from(bulbul, "base64")], { type: "audio/mpeg" });
+    return { text: (await Promise.all([transcribe(clip, "transcribe"), transcribe(clip, "translate")])).join(" = ") };
   });
-  const mayura = await run("Mayura", async () => {
-    if (lang === "en") return { text: "Not needed for English" };
-    const lines = written.length ? written : ["Today, a gentle pace is enough."];
-    return { text: (await Promise.all(lines.map((l) => translate(l, lang)))).join(" / ") };
+  // Assigned inside the job above, which the type checker can't follow.
+  const report = (written as Written | null)?.report ?? [];
+  const mayura = await run("Mayura (safety check)", async () => {
+    if (!report.some((r) => r.english)) throw new Error("No line could be checked");
+    return { text: report.map((r) => `${r.safe ? "pass" : "BLOCKED"}: ${r.english || "(no translation)"}`).join(" / ") };
   });
-  const rows = [first[0], mayura, ...first.slice(1), saaras];
+  const judge = await run("Prism (line judge)", async () => {
+    const scored = report.filter((r) => r.score !== null);
+    if (!scored.length) throw new Error("No line was scored");
+    return { text: scored.map((r) => `${r.score!.toFixed(2)} ${r.line}`).join(" / ") };
+  });
+  const rows = [first[0], mayura, judge, ...first.slice(1), saaras];
   // Keep a good result for ten minutes, but let a failed one be retried soon.
   const keep = rows.every((r) => r.ok) ? 600 : 20;
   return Response.json(rows, { headers: { "Cache-Control": `public, max-age=0, s-maxage=${keep}` } });

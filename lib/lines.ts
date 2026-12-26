@@ -122,3 +122,22 @@ export function fixedLine(lang: Lang, key: string): string | null {
   if ((kind === "greet" || kind === "meet" || kind === "intention") && Object.hasOwn(l[kind], mood)) return l[kind][mood as Mood];
   return null;
 }
+
+/** Every fixed line of a language by its key, the same keys `fixedLine` takes. */
+export function allFixed(lang: Lang): Record<string, string> {
+  const l = LINES[lang], out: Record<string, string> = { settle: l.settle, in: l.in, out: l.out, "pose-sit": l.pose.sit, "pose-lie": l.pose.lie };
+  for (const kind of ["greet", "meet", "intention"] as const) for (const [mood, text] of Object.entries(l[kind])) out[`${kind}-${mood}`] = text;
+  return out;
+}
+
+/** Finished examples for the line writer, one set per language. A description alone tends to be repeated back. */
+export const STYLE: Record<Lang, { said: string; meet: string; settle: [string, string, string] }> = {
+  en: { said: "the baby kept me up all night", meet: "The baby kept you awake. You can rest here now.",
+    settle: ["Let your jaw go soft, and your face feel light.", "Let your hands open, and feel them grow heavy.", "Let your belly be soft, and your back rest."] },
+  kn: { said: "ಮಗು ರಾತ್ರಿಯೆಲ್ಲ ಮಲಗಲು ಬಿಡಲಿಲ್ಲ", meet: "ಮಗು ರಾತ್ರಿಯೆಲ್ಲ ನಿದ್ದೆ ಬಿಡಲಿಲ್ಲ. ಈಗ ನೀವು ಸ್ವಲ್ಪ ವಿಶ್ರಮಿಸಿ.",
+    settle: ["ದವಡೆ ಸಡಿಲವಾಗಲಿ. ಮುಖ ಹಗುರವಾಗಲಿ.", "ಅಂಗೈಗಳು ತೆರೆದಿರಲಿ. ಕೈಗಳು ಭಾರವಾಗಲಿ.", "ಹೊಟ್ಟೆ ಮೃದುವಾಗಲಿ. ಬೆನ್ನು ಆರಾಮವಾಗಿರಲಿ."] },
+  hi: { said: "बच्चे ने रात भर सोने नहीं दिया", meet: "बच्चे ने रात भर जगाए रखा। अब आप थोड़ा आराम कीजिए।",
+    settle: ["जबड़े को ढीला छोड़ दीजिए। चेहरा हल्का होने दीजिए।", "हथेलियाँ खुली रहने दीजिए। हाथों को भारी होने दीजिए।", "पेट को नरम रहने दीजिए। पीठ को आराम दीजिए।"] },
+  te: { said: "పాప రాత్రంతా నిద్రపోనివ్వలేదు", meet: "పాప రాత్రంతా మేలుకొలిపింది. ఇప్పుడు కాస్త విశ్రాంతి తీసుకోండి.",
+    settle: ["దవడను వదులుగా ఉంచండి. ముఖం తేలికగా ఉండనివ్వండి.", "అరచేతులు తెరిచి ఉంచండి. చేతులు బరువుగా అనిపించనివ్వండి.", "పొట్టను మెత్తగా ఉండనివ్వండి. వీపుకు విశ్రాంతి ఇవ్వండి."] },
+};
