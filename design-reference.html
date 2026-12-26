@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<title>Morning Reset</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;500;600&family=Anek+Kannada:wght@400;500;600&family=Anek+Latin:wght@400;500;600&family=Anek+Telugu:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: {{bg}}; color: {{ink}}; font-family: 'Anek Latin', 'Anek Kannada', 'Anek Devanagari', 'Anek Telugu', sans-serif">
+
+<sc-if value="{{isWelcome}}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; box-sizing: border-box; padding: 28px 24px 20px; display: flex; flex-direction: column">
+<div style="display: flex; gap: 4px; justify-content: space-between">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="4">
+<button onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="flex: 1; height: 44px; border: 0; border-radius: 22px; font-family: inherit; font-size: 16px; font-weight: 500; cursor: pointer; background: {{l.bg}}; color: {{l.fg}}">{{l.name}}</button>
+</sc-for>
+</div>
+<p lang="en" style="margin: 18px 0 0; font-size: 16px; line-height: 1.4; color: #3C4B38"><span style="font-weight: 600; color: #1F2B1F">Morning Reset</span> by Align Wellness</p>
+<h1 style="margin: 12px 0 0; font-size: 30px; line-height: 1.25; font-weight: 600">{{t.first}}</h1>
+<div style="margin-top: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 17px; line-height: 1.42">
+<p style="margin: 0; font-weight: 600">{{t.s4}}</p>
+<p style="margin: 0">{{t.s1}}</p>
+<p style="margin: 0">{{t.s2}}</p>
+<p style="margin: 0">{{t.s3}}</p>
+<p style="margin: 0">{{t.data}}</p>
+</div>
+<button onClick="{{goNotice}}" style="align-self: flex-start; min-height: 44px; margin-top: 4px; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: 17px; font-weight: 600; color: #1F2B1F; text-decoration: underline; text-underline-offset: 5px; cursor: pointer">{{t.full}}</button>
+<label style="margin-top: auto; display: flex; gap: 14px; align-items: flex-start; font-size: 17px; line-height: 1.4; font-weight: 500; cursor: pointer"><input type="checkbox" checked="{{agreed}}" onChange="{{toggleAgree}}" style="flex: none; width: 28px; height: 28px; margin: 0; accent-color: #55704A">{{t.agree}}</label>
+<button onClick="{{enter}}" disabled="{{notAgreed}}" style="margin-top: 16px; height: 56px; border: 0; border-radius: 28px; background: {{enterBg}}; color: {{enterFg}}; font-family: inherit; font-size: 19px; font-weight: 600; cursor: pointer">{{t.go}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isVoice}}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; box-sizing: border-box; padding: 28px 24px 32px; display: flex; flex-direction: column">
+<button onClick="{{goHome}}" style="align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: 18px; font-weight: 500; color: #1F2B1F; cursor: pointer">{{t.back}}</button>
+<h1 style="margin: 48px 0 0; font-size: 36px; line-height: 1.25; font-weight: 600">{{t.vTitle}}</h1>
+<div style="margin-top: 24px; display: flex; flex-direction: column; gap: 18px; font-size: 20px; line-height: 1.45">
+<p style="margin: 0">{{t.v1}}</p>
+<p style="margin: 0">{{t.v2}}</p>
+<p style="margin: 0">{{t.v3}}</p>
+<p style="margin: 0">{{t.v4}}</p>
+</div>
+<button onClick="{{allowVoice}}" style="margin-top: auto; min-height: 56px; border: 0; border-radius: 28px; background: #1F2B1F; color: #FFFFFF; font-family: inherit; font-size: 19px; font-weight: 600; cursor: pointer">{{t.allow}}</button>
+<button onClick="{{goHome}}" style="margin-top: 12px; min-height: 56px; border: 2px solid #1F2B1F; border-radius: 28px; background: transparent; color: #1F2B1F; font-family: inherit; font-size: 19px; font-weight: 600; cursor: pointer">{{t.deny}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isListen}}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; box-sizing: border-box; padding: 28px 24px 32px; display: flex; flex-direction: column; align-items: center">
+<div style="width: 100%; display: flex"><button onClick="{{goHome}}" style="align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: 18px; font-weight: 500; color: #1F2B1F; cursor: pointer">{{t.back}}</button></div>
+<div style="margin-top: 90px; width: 250px; height: 250px; border-radius: 50%; border: 2px solid #55704A; display: flex; align-items: center; justify-content: center"><div style="width: 190px; height: 190px; border-radius: 52% 48% 46% 54% / 50% 54% 46% 50%; background: #55704A; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></div></div>
+<h1 aria-live="polite" style="margin: 48px 0 0; font-size: 32px; line-height: 1.3; font-weight: 600; text-align: center">{{t.hear}}</h1>
+<p style="margin: 8px 0 0; font-size: 21px; line-height: 1.4; color: #3C4B38; text-align: center">{{t.ask}}</p>
+<button onClick="{{heard}}" style="margin-top: auto; width: 100%; height: 56px; border: 0; border-radius: 28px; background: #1F2B1F; color: #FFFFFF; font-family: inherit; font-size: 19px; font-weight: 600; cursor: pointer">{{t.done}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isNotice}}" hint-placeholder-val="{{ false }}">
+<div lang="en" style="height: 844px; box-sizing: border-box; padding: 28px 24px 32px; overflow-y: auto; font-size: 16px; line-height: 1.5">
+<button onClick="{{fromNotice}}" style="align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: 18px; font-weight: 500; color: #1F2B1F; cursor: pointer">{{t.back}}</button>
+<h1 style="margin: 12px 0 0; font-size: 30px; line-height: 1.25; font-weight: 600">Disclaimer and privacy notice</h1>
+<h2 style="margin: 18px 0 4px; font-size: 18px">What this app is</h2>
+<p style="margin: 0">Morning Reset, by Align Wellness, offers guided breathing and singing-bowl sound for relaxation. It is not medical or mental health care, and results are not promised.</p>
+<h2 style="margin: 18px 0 4px; font-size: 18px">What we use, and why</h2>
+<p style="margin: 0">Mood, language and day of the week: to prepare your session. If you choose to speak, up to 15 seconds of your voice: to find your mood and notice if you may need help.</p>
+<h2 style="margin: 18px 0 4px; font-size: 18px">Who receives it</h2>
+<p style="margin: 0">Align Wellness's server and Sarvam AI, which processes the speech and creates the guide's voice.</p>
+<h2 style="margin: 18px 0 4px; font-size: 18px">What we keep</h2>
+<p style="margin: 0">We keep no recording and no transcript. Your streak, answers and consent choices stay on your phone.</p>
+<h2 style="margin: 18px 0 4px; font-size: 18px">Changing your mind</h2>
+<p style="margin: 0">Turn the microphone off under "Before you begin". Questions or complaints: Align Wellness, [CONTACT EMAIL].</p>
+</div>
+</sc-if>
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div style="height: 844px; box-sizing: border-box; padding: 28px 22px 20px; display: flex; flex-direction: column">
+<div style="display: flex; gap: 4px; justify-content: space-between">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="4">
+<button onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="flex: 1; height: 44px; border: 0; border-radius: 22px; font-family: inherit; font-size: 16px; font-weight: 500; cursor: pointer; background: {{l.bg}}; color: {{l.fg}}">{{l.name}}</button>
+</sc-for>
+</div>
+<p lang="en" style="margin: 18px 0 0; font-size: 16px; line-height: 1.4; color: #3C4B38"><span style="font-weight: 600; color: #1F2B1F">Morning Reset</span> by Align Wellness</p>
+<div style="margin-top: 12px; display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 40px; line-height: 1.15; font-weight: 600">{{t.hello}}</h1>
+<p style="margin: 0; font-size: 22px; line-height: 1.35; color: #3C4B38">{{t.ask}}</p>
+</div>
+<div style="margin-top: 22px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<sc-for list="{{moods}}" as="m" hint-placeholder-count="4">
+<button onClick="{{m.pick}}" style="height: 160px; border: 0; padding: 18px; font-family: inherit; font-size: 22px; line-height: 1.25; font-weight: 600; text-align: center; cursor: pointer; color: #FFFFFF; background: {{m.color}}; border-radius: {{m.shape}}">{{m.name}}</button>
+</sc-for>
+</div>
+<button onClick="{{speak}}" style="margin-top: 18px; height: 56px; border: 2px solid #1F2B1F; border-radius: 28px; background: transparent; color: #1F2B1F; font-family: inherit; font-size: 19px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg><span>{{t.say}}</span></button>
+<button onClick="{{justStart}}" style="margin: 6px auto 0; min-height: 44px; border: 0; background: transparent; font-family: inherit; font-size: 18px; font-weight: 600; color: #1F2B1F; text-decoration: underline; text-underline-offset: 5px; cursor: pointer">{{t.just}}</button>
+<div style="margin-top: auto; display: flex; flex-direction: column; align-items: center">
+<button onClick="{{goSafety}}" style="min-height: 44px; border: 0; background: transparent; font-family: inherit; font-size: 16px; color: #3C4B38; cursor: pointer">{{t.before}}</button>
+<button onClick="{{goHelp}}" style="min-height: 44px; border: 0; background: transparent; font-family: inherit; font-size: 16px; color: #3C4B38; cursor: pointer">{{t.talk}}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isSession}}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; position: relative">
+<div style="position: absolute; left: 0; top: 90px; width: 390px; height: 440px">
+<sc-for list="{{rings}}" as="r" hint-placeholder-count="4">
+<div aria-hidden="true" style="position: absolute; box-sizing: border-box; left: {{r.x}}px; top: {{r.y}}px; width: {{r.d}}px; height: {{r.d}}px; border-radius: 50%; border: 1.5px solid #E6EBDC; opacity: {{r.o}}"></div>
+</sc-for>
+<div aria-hidden="true" style="position: absolute; left: 95px; top: 120px; width: 200px; height: 200px; background: {{stone}}; border-radius: 52% 48% 46% 54% / 50% 54% 46% 50%; transform: scale({{scale}})"></div>
+</div>
+<div aria-live="polite" style="position: absolute; left: 32px; right: 32px; top: 560px; text-align: center; font-size: 30px; line-height: 1.35; font-weight: 500">{{line}}</div>
+<div style="position: absolute; left: 32px; right: 32px; bottom: 40px; display: flex; gap: 12px">
+<button onClick="{{togglePause}}" style="flex: 1; height: 56px; border: 1.5px solid #E6EBDC; border-radius: 28px; background: transparent; color: #E6EBDC; font-family: inherit; font-size: 18px; font-weight: 500; cursor: pointer">{{pauseLabel}}</button>
+<button onClick="{{stop}}" style="flex: 1; height: 56px; border: 1.5px solid #E6EBDC; border-radius: 28px; background: transparent; color: #E6EBDC; font-family: inherit; font-size: 18px; font-weight: 500; cursor: pointer">{{t.end}}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isEnd}}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; box-sizing: border-box; padding: 56px 24px 32px; display: flex; flex-direction: column">
+<svg width="342" height="150" viewBox="0 0 342 150" aria-hidden="true">
+<path d="M10 120C80 124 110 84 170 86S270 60 332 30" fill="none" stroke="#3C4B38" stroke-width="3" stroke-linecap="round"/>
+<path d="M44 119C36 96 44 78 62 66C70 88 64 106 44 119Z" fill="#55704A"/>
+<path d="M92 107C98 128 114 138 136 136C130 116 114 106 92 107Z" fill="#55704A"/>
+<path d="M140 90C130 70 136 50 152 36C162 58 158 76 140 90Z" fill="#55704A"/>
+<path d="M190 85C198 104 214 112 236 108C228 90 212 82 190 85Z" fill="none" stroke="#6B7A62" stroke-width="2"/>
+<path d="M232 74C220 56 224 36 238 22C250 42 248 62 232 74Z" fill="none" stroke="#6B7A62" stroke-width="2"/>
+<path d="M272 60C282 78 298 84 318 78C308 62 292 56 272 60Z" fill="none" stroke="#6B7A62" stroke-width="2"/>
+<path d="M306 44C294 30 296 14 308 4C320 20 320 34 306 44Z" fill="none" stroke="#6B7A62" stroke-width="2"/>
+</svg>
+<p style="margin: 10px 0 0; font-size: 20px; font-weight: 500; color: #3C4B38">{{t.streak}}</p>
+<h1 style="margin: 40px 0 0; font-size: 34px; line-height: 1.25; font-weight: 600">{{t.now}}</h1>
+<div style="margin-top: 24px; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{afters}}" as="a" hint-placeholder-count="3">
+<button onClick="{{a.pick}}" aria-pressed="{{a.on}}" style="height: 64px; border: 2px solid #55704A; border-radius: 32px; font-family: inherit; font-size: 20px; font-weight: 600; cursor: pointer; background: {{a.bg}}; color: {{a.fg}}">{{a.name}}</button>
+</sc-for>
+</div>
+<sc-if value="{{offerHelp}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{goHelp}}" style="margin-top: 20px; min-height: 56px; padding: 8px 20px; border: 0; border-radius: 28px; background: #9A5235; color: #FFFFFF; font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer">{{t.talk}}</button>
+</sc-if>
+<div style="margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<button onClick="{{goHome}}" style="width: 100%; height: 56px; border: 0; border-radius: 28px; background: #1F2B1F; color: #FFFFFF; font-family: inherit; font-size: 19px; font-weight: 600; cursor: pointer">{{t.done}}</button>
+<sc-if value="{{quietHelp}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{goHelp}}" style="min-height: 44px; border: 0; background: transparent; font-family: inherit; font-size: 16px; color: #3C4B38; cursor: pointer">{{t.talk}}</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isHelp}}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; box-sizing: border-box; padding: 28px 24px 40px; display: flex; flex-direction: column">
+<button onClick="{{goHome}}" style="align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: 18px; font-weight: 500; color: #1F2B1F; cursor: pointer">{{t.back}}</button>
+<h1 style="margin: 60px 0 0; font-size: 36px; line-height: 1.25; font-weight: 600">{{t.talk}}</h1>
+<p style="margin: 18px 0 0; font-size: 21px; line-height: 1.5; color: #3C4B38">{{t.helpBody}}</p>
+<a href="tel:14416" style="margin-top: 36px; padding: 22px 24px; border-radius: 28px; background: #9A5235; color: #FFFFFF; text-decoration: none; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 19px; font-weight: 500">Tele MANAS</span><span style="font-size: 44px; line-height: 1.1; font-weight: 600">14416</span></a>
+<a href="tel:112" style="margin-top: 16px; padding: 20px 24px; border-radius: 28px; border: 2px solid #1F2B1F; color: #1F2B1F; text-decoration: none; font-size: 20px; line-height: 1.35; font-weight: 600">{{t.danger}}</a>
+</div>
+</sc-if>
+
+<sc-if value="{{isSafety}}" hint-placeholder-val="{{ false }}">
+<div style="height: 844px; box-sizing: border-box; padding: 28px 24px 32px; display: flex; flex-direction: column">
+<button onClick="{{goHome}}" style="align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: 18px; font-weight: 500; color: #1F2B1F; cursor: pointer">{{t.back}}</button>
+<h1 style="margin: 36px 0 0; font-size: 36px; line-height: 1.25; font-weight: 600">{{t.before}}</h1>
+<div style="margin-top: 26px; display: flex; flex-direction: column; gap: 22px; font-size: 21px; line-height: 1.45">
+<p style="margin: 0">{{t.s1}}</p>
+<p style="margin: 0">{{t.s2}}</p>
+<p style="margin: 0">{{t.s3}}</p>
+<p style="margin: 0; color: #3C4B38">{{t.s4}}</p>
+</div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 12px">
+<button onClick="{{goNotice}}" style="min-height: 56px; border: 2px solid #1F2B1F; border-radius: 28px; background: transparent; color: #1F2B1F; font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer">{{t.full}}</button>
+<sc-if value="{{voiceOn}}" hint-placeholder-val="{{ false }}"><button onClick="{{voiceOff}}" style="min-height: 56px; border: 0; border-radius: 28px; background: #9A5235; color: #FFFFFF; font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer">{{t.micOff}}</button></sc-if>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["kn","hi","te","en"],"default":"kn","section":"Preview"},"screen":{"editor":null,"default":"welcome"},"mood":{"editor":null,"default":"settle"},"at":{"editor":null,"default":"0"},"after":{"editor":null,"default":""},"$preview":{"width":390,"height":844}}'>
+const COPY = {
+en: { say: 'Or say it', first: 'Before your first morning', data: 'Your mood, language and the day are sent to prepare your session. We don\'t ask for your name.', agree: 'I am 18 or older. I have read this and agree.', go: 'Continue', full: 'Read the full notice', vTitle: 'Use your voice?', v1: 'We record only after you tap, for up to 15 seconds.', v2: 'The recording goes to Sarvam AI, to turn it into words, find your mood and notice if you may need help.', v3: 'We don\'t save the recording or the words.', v4: 'You can turn this off any time. The mood buttons work without it.', allow: 'Allow microphone', deny: 'Use mood buttons', hear: 'I\'m listening', micOff: 'Turn off microphone', hello: 'Good morning', ask: 'How did you wake up today?', settle: 'Restless', lift: 'Tired', focus: 'Busy day ahead', ease: 'Feeling low', just: 'Just start', before: 'Before you begin', talk: 'Need to talk to someone?', eyes: 'Close your eyes', in: 'Breathe in', out: 'Breathe out', listen: 'Just listen', intent: 'Today, one thing at a time.', pause: 'Pause', resume: 'Resume', end: 'End', now: 'How do you feel now?', calmer: 'Calmer', same: 'Same', worse: 'Not better', streak: '3 mornings in a row', done: 'Done', back: 'Back', helpBody: 'You can talk to a trained counsellor, free, at any hour.', danger: 'In immediate danger, call 112', s1: 'Sit or lie down. Never use this while driving.', s2: 'Breathe normally and stop if you feel dizzy or unwell.', s3: 'Ask your doctor first if you are pregnant, have a heart, lung or seizure condition, or are sensitive to sound.', s4: 'This is a relaxation routine, not medical treatment.' },
+kn: { say: 'ಅಥವಾ ಮಾತಿನಲ್ಲಿ ಹೇಳಿ', first: 'ಮೊದಲ ಬಾರಿ ಶುರು ಮಾಡುವ ಮುನ್ನ', data: 'ನಿಮ್ಮ ಮನಸ್ಥಿತಿ, ಭಾಷೆ ಮತ್ತು ವಾರದ ದಿನವನ್ನು ಅಭ್ಯಾಸ ಸಿದ್ಧಪಡಿಸಲು ಕಳುಹಿಸುತ್ತೇವೆ. ಹೆಸರು ಕೇಳುವುದಿಲ್ಲ.', agree: 'ನನಗೆ 18 ವರ್ಷ ತುಂಬಿದೆ. ಇದನ್ನು ಓದಿ ಒಪ್ಪಿದ್ದೇನೆ.', go: 'ಮುಂದುವರಿಸಿ', full: 'ಪೂರ್ಣ ಸೂಚನೆ ಓದಿ', vTitle: 'ನಿಮ್ಮ ಧ್ವನಿ ಬಳಸೋಣವೇ?', v1: 'ನೀವು ಒತ್ತಿದ ನಂತರ ಮಾತ್ರ, 15 ಸೆಕೆಂಡಿನವರೆಗೆ ರೆಕಾರ್ಡ್ ಆಗುತ್ತದೆ.', v2: 'ಅದನ್ನು ಪದಗಳಾಗಿಸಿ, ನಿಮ್ಮ ಮನಸ್ಥಿತಿ ಮತ್ತು ಸಹಾಯ ಬೇಕೇ ಎಂದು ತಿಳಿಯಲು Sarvam AIಗೆ ಕಳುಹಿಸುತ್ತೇವೆ.', v3: 'ರೆಕಾರ್ಡಿಂಗ್ ಅಥವಾ ಪದಗಳನ್ನು ನಾವು ಉಳಿಸುವುದಿಲ್ಲ.', v4: 'ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಬಹುದು. ಮನಸ್ಥಿತಿಯ ಬಟನ್‌ಗಳು ಇದಿಲ್ಲದೆಯೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ.', allow: 'ಮೈಕ್ ಬಳಸಲು ಒಪ್ಪುತ್ತೇನೆ', deny: 'ಬಟನ್‌ಗಳನ್ನೇ ಬಳಸುತ್ತೇನೆ', hear: 'ಕೇಳುತ್ತಿದ್ದೇನೆ', micOff: 'ಮೈಕ್ ನಿಲ್ಲಿಸಿ', hello: 'ಶುಭೋದಯ', ask: 'ಇವತ್ತು ಎದ್ದಾಗ ಹೇಗನ್ನಿಸಿತು?', settle: 'ಚಡಪಡಿಕೆ', lift: 'ಆಯಾಸ', focus: 'ಇಂದು ತುಂಬಾ ಕೆಲಸ', ease: 'ಮನಸ್ಸು ಭಾರ', just: 'ಸುಮ್ಮನೆ ಶುರು ಮಾಡಿ', before: 'ಶುರು ಮಾಡುವ ಮುನ್ನ', talk: 'ಯಾರೊಂದಿಗಾದರೂ ಮಾತನಾಡಬೇಕೆ?', eyes: 'ಕಣ್ಣು ಮುಚ್ಚಿ', in: 'ಉಸಿರು ಒಳಗೆ', out: 'ಉಸಿರು ಹೊರಗೆ', listen: 'ಸುಮ್ಮನೆ ಕೇಳಿ', intent: 'ಇವತ್ತು, ಒಂದೊಂದೇ ಕೆಲಸ.', pause: 'ವಿರಾಮ', resume: 'ಮುಂದುವರಿಸಿ', end: 'ಮುಗಿಸಿ', now: 'ಈಗ ಹೇಗನ್ನಿಸುತ್ತಿದೆ?', calmer: 'ಶಾಂತವಾಗಿದೆ', same: 'ಹಾಗೇ ಇದೆ', worse: 'ಸರಿಯಿಲ್ಲ', streak: 'ಸತತ 3 ದಿನ', done: 'ಆಯಿತು', back: 'ಹಿಂದೆ', helpBody: 'ತರಬೇತಿ ಪಡೆದ ಸಮಾಲೋಚಕರೊಂದಿಗೆ ಯಾವಾಗ ಬೇಕಾದರೂ ಉಚಿತವಾಗಿ ಮಾತನಾಡಬಹುದು.', danger: 'ತಕ್ಷಣದ ಅಪಾಯವಿದ್ದರೆ 112ಕ್ಕೆ ಕರೆ ಮಾಡಿ', s1: 'ಕುಳಿತು ಅಥವಾ ಮಲಗಿ ಮಾಡಿ. ವಾಹನ ಚಲಾಯಿಸುವಾಗ ಬಳಸಬೇಡಿ.', s2: 'ತಲೆಸುತ್ತು ಅಥವಾ ಅಸ್ವಸ್ಥತೆ ಅನಿಸಿದರೆ ನಿಲ್ಲಿಸಿ, ಸಹಜವಾಗಿ ಉಸಿರಾಡಿ.', s3: 'ಗರ್ಭಿಣಿಯಾಗಿದ್ದರೆ, ಹೃದಯ, ಶ್ವಾಸಕೋಶ ಅಥವಾ ಮೂರ್ಛೆಯ ಸಮಸ್ಯೆ ಇದ್ದರೆ, ಅಥವಾ ಶಬ್ದ ಸಹಿಸಲು ಕಷ್ಟವಾದರೆ, ಮೊದಲು ವೈದ್ಯರನ್ನು ಕೇಳಿ.', s4: 'ಇದು ವಿಶ್ರಾಂತಿಯ ಅಭ್ಯಾಸ, ವೈದ್ಯಕೀಯ ಚಿಕಿತ್ಸೆ ಅಲ್ಲ.' },
+hi: { say: 'या बोलकर बताएँ', first: 'पहली बार शुरू करने से पहले', data: 'आपका मूड, भाषा और दिन सत्र तैयार करने के लिए भेजे जाते हैं। हम नाम नहीं पूछते।', agree: 'मेरी उम्र 18 साल या ज़्यादा है। मैंने यह पढ़ा है और सहमत हूँ।', go: 'आगे बढ़ें', full: 'पूरी सूचना पढ़ें', vTitle: 'अपनी आवाज़ से बताएँगे?', v1: 'रिकॉर्डिंग सिर्फ़ आपके दबाने पर होती है, ज़्यादा से ज़्यादा 15 सेकंड।', v2: 'इसे शब्दों में बदलने, आपका मूड समझने और यह जानने के लिए कि मदद चाहिए या नहीं, Sarvam AI को भेजा जाता है।', v3: 'हम रिकॉर्डिंग या शब्द सेव नहीं करते।', v4: 'इसे कभी भी बंद कर सकते हैं। मूड के बटन इसके बिना भी चलते हैं।', allow: 'माइक की अनुमति दें', deny: 'बटन ही इस्तेमाल करें', hear: 'सुन रहा हूँ', micOff: 'माइक बंद करें', hello: 'सुप्रभात', ask: 'आज उठकर कैसा लगा?', settle: 'बेचैनी', lift: 'थकान', focus: 'आज बहुत काम है', ease: 'मन भारी है', just: 'बस शुरू करें', before: 'शुरू करने से पहले', talk: 'किसी से बात करनी है?', eyes: 'आँखें बंद करें', in: 'साँस अंदर', out: 'साँस बाहर', listen: 'बस सुनिए', intent: 'आज, एक समय में एक ही काम।', pause: 'रोकें', resume: 'जारी रखें', end: 'समाप्त करें', now: 'अब कैसा लग रहा है?', calmer: 'शांत', same: 'वैसा ही', worse: 'बेहतर नहीं', streak: 'लगातार 3 दिन', done: 'हो गया', back: 'वापस', helpBody: 'आप प्रशिक्षित काउंसलर से कभी भी, मुफ़्त में बात कर सकते हैं।', danger: 'तुरंत खतरा हो तो 112 पर कॉल करें', s1: 'बैठकर या लेटकर करें। गाड़ी चलाते समय कभी नहीं।', s2: 'चक्कर आए या तबीयत ठीक न लगे तो रुकें और सामान्य साँस लें।', s3: 'गर्भवती हों, दिल, फेफड़े या दौरे की बीमारी हो, या तेज़ आवाज़ से परेशानी हो, तो पहले डॉक्टर से पूछें।', s4: 'यह आराम का अभ्यास है, इलाज नहीं।' },
+te: { say: 'లేదా మాటల్లో చెప్పండి', first: 'మొదటిసారి మొదలుపెట్టే ముందు', data: 'మీ మానసిక స్థితి, భాష, వారం రోజు సెషన్ సిద్ధం చేయడానికి పంపిస్తాం. పేరు అడగం.', agree: 'నాకు 18 ఏళ్లు నిండాయి. ఇది చదివి అంగీకరిస్తున్నాను.', go: 'కొనసాగించండి', full: 'పూర్తి నోటీసు చదవండి', vTitle: 'మీ గొంతుతో చెబుతారా?', v1: 'మీరు నొక్కిన తర్వాతే, గరిష్ఠంగా 15 సెకన్లు రికార్డ్ అవుతుంది.', v2: 'దాన్ని మాటలుగా మార్చి, మీ మానసిక స్థితి, సహాయం కావాలా అన్నది తెలుసుకోవడానికి Sarvam AIకి పంపిస్తాం.', v3: 'రికార్డింగ్‌ను గానీ మాటలను గానీ మేము దాచుకోము.', v4: 'ఎప్పుడైనా ఆపేయవచ్చు. బటన్లు ఇది లేకుండానే పనిచేస్తాయి.', allow: 'మైక్‌ను అనుమతించండి', deny: 'బటన్లే వాడతాను', hear: 'వింటున్నాను', micOff: 'మైక్ ఆపేయండి', hello: 'శుభోదయం', ask: 'ఈ రోజు లేవగానే ఎలా అనిపించింది?', settle: 'అశాంతి', lift: 'అలసట', focus: 'ఈ రోజు చాలా పని', ease: 'మనసు భారంగా ఉంది', just: 'ఇప్పుడే మొదలుపెట్టండి', before: 'మొదలుపెట్టే ముందు', talk: 'ఎవరితోనైనా మాట్లాడాలా?', eyes: 'కళ్ళు మూసుకోండి', in: 'శ్వాస లోపలికి', out: 'శ్వాస బయటికి', listen: 'అలా వినండి', intent: 'ఈ రోజు, ఒక్కొక్క పని.', pause: 'విరామం', resume: 'కొనసాగించండి', end: 'ముగించండి', now: 'ఇప్పుడు ఎలా అనిపిస్తోంది?', calmer: 'ప్రశాంతంగా', same: 'అలాగే ఉంది', worse: 'బాగాలేదు', streak: 'వరుసగా 3 రోజులు', done: 'పూర్తయింది', back: 'వెనక్కి', helpBody: 'శిక్షణ పొందిన కౌన్సెలర్‌తో ఎప్పుడైనా ఉచితంగా మాట్లాడవచ్చు.', danger: 'తక్షణ ప్రమాదం ఉంటే 112కు కాల్ చేయండి', s1: 'కూర్చుని లేదా పడుకుని చేయండి. వాహనం నడుపుతూ వాడకండి.', s2: 'తల తిరిగినా, ఒంట్లో బాగాలేకపోయినా ఆపి, మామూలుగా శ్వాస తీసుకోండి.', s3: 'గర్భవతి అయితే, గుండె, ఊపిరితిత్తుల లేదా మూర్ఛ సమస్య ఉంటే, లేదా శబ్దాలు ఇబ్బంది పెడితే, ముందుగా డాక్టర్‌ను అడగండి.', s4: 'ఇది విశ్రాంతి కోసం చేసే అభ్యాసం, వైద్య చికిత్స కాదు.' }
+};
+const MOODS = {
+settle: { color: '#55704A', deep: '#1E2C22', shape: '54% 46% 48% 52% / 48% 54% 46% 52%', inn: 5, out: 7, hz: 132 },
+lift: { color: '#9A5235', deep: '#38261B', shape: '46% 54% 53% 47% / 54% 47% 53% 46%', inn: 4, out: 6, hz: 264 },
+focus: { color: '#47595C', deep: '#1D292C', shape: '50% 50% 45% 55% / 46% 52% 48% 54%', inn: 4, out: 6, hz: 220 },
+ease: { color: '#5A4636', deep: '#2A211B', shape: '55% 45% 51% 49% / 52% 48% 52% 48%', inn: 5, out: 7, hz: 148 }
+};
+const ARRIVE = 8, BATH = 12, INTENT = 7;
+class Component extends DCLogic {
+state = {};
+get(k, d) { return this.state[k] ?? this.props[k] ?? d; }
+componentWillUnmount() { this.halt(); }
+halt() {
+  clearInterval(this.timer); this.timer = null; clearTimeout(this.ear);
+  if (this.ac) { try { this.ac.close(); } catch (e) {} this.ac = null; }
+}
+strike(hz, vol) {
+  if (!this.ac) return;
+  try {
+    const now = this.ac.currentTime;
+    [[1, 1, 7], [1.006, 0.6, 7], [2.71, 0.35, 4], [5.15, 0.12, 2]].forEach((p) => {
+      const o = this.ac.createOscillator(), g = this.ac.createGain();
+      o.frequency.value = hz * p[0];
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(vol * p[1], now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + p[2]);
+      o.connect(g); g.connect(this.ac.destination); o.start(now); o.stop(now + p[2] + 0.1);
+    });
+  } catch (e) {}
+}
+begin(mood, low) {
+  this.halt();
+  try { const A = window.AudioContext || window.webkitAudioContext; this.ac = new A(); } catch (e) { this.ac = null; }
+  this.at = 0; this.beat = -1;
+  this.setState({ screen: 'session', mood, at: 0, paused: false, after: '', low: !!low });
+  this.strike(MOODS[mood].hz, 0.16);
+  this.timer = setInterval(() => this.tick(), 60);
+  this.last = Date.now();
+}
+tick() {
+  const now = Date.now(), dt = (now - this.last) / 1000; this.last = now;
+  if (this.state.paused) return;
+  this.at += dt;
+  const m = MOODS[this.state.mood], round = m.inn + m.out, b0 = ARRIVE, b1 = ARRIVE + round * 2, end = b1 + BATH + INTENT;
+  let beat = -1;
+  if (this.at >= b0 && this.at < b1) beat = Math.floor((this.at - b0) / round);
+  else if (this.at >= b1 && this.at < b1 + BATH) beat = 10 + Math.floor((this.at - b1) / 3);
+  else if (this.at >= b1 + BATH) beat = 30;
+  if (beat !== this.beat) {
+    this.beat = beat;
+    if (beat >= 10 && beat < 30) this.strike(m.hz * [1, 1.5, 0.75, 1.25][(beat - 10) % 4], 0.14);
+    else if (beat === 30) this.strike(m.hz * 2, 0.08);
+    else if (beat >= 0) this.strike(m.hz * 2, 0.05);
+  }
+  if (this.at >= end) { this.halt(); this.setState({ screen: 'end' }); return; }
+  this.setState({ at: this.at });
+}
+renderVals() {
+  const lang = this.get('lang', 'kn'), t = COPY[lang] || COPY.kn, screen = this.get('screen', 'welcome');
+  const mood = MOODS[this.get('mood', 'settle')] ? this.get('mood', 'settle') : 'settle', m = MOODS[mood];
+  const at = Number(this.get('at', 0)), after = this.get('after', ''), paused = !!this.state.paused;
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const round = m.inn + m.out, b1 = ARRIVE + round * 2;
+  let line = t.eyes, scale = 0.7, part = 'arrive';
+  if (at >= ARRIVE && at < b1) {
+    part = 'breathe';
+    const p = (at - ARRIVE) % round, up = p < m.inn;
+    line = up ? t.in : t.out;
+    const k = up ? p / m.inn : 1 - (p - m.inn) / m.out;
+    scale = 0.7 + 0.6 * (0.5 - 0.5 * Math.cos(Math.PI * k));
+  } else if (at >= b1 && at < b1 + BATH) { part = 'bath'; line = t.listen; }
+  else if (at >= b1 + BATH) { part = 'intent'; line = t.intent; }
+  if (still) scale = 1;
+  const rings = [0, 1, 2, 3].map((i) => {
+    const flow = part === 'arrive' || part === 'bath';
+    const d = flow && !still ? 150 + ((at * 26 + i * 70) % 280) : 230 + i * 50;
+    const o = flow && !still ? Math.max(0, 0.6 * (1 - (d - 150) / 280)) : 0.3 - i * 0.06;
+    return { d: d.toFixed(1), x: (195 - d / 2).toFixed(1), y: (220 - d / 2).toFixed(1), o: o.toFixed(3) };
+  });
+  const go = (s) => () => { this.halt(); this.setState({ screen: s }); };
+  const listen = () => { this.halt(); this.setState({ screen: 'listen' }); this.ear = setTimeout(() => this.begin('lift'), 5000); };
+  const agreed = !!this.state.agreed, voiceOn = !!this.state.voiceOk;
+  const session = screen === 'session', offerHelp = after === 'worse' || !!this.state.low;
+  return {
+    t, line, rings, scale: scale.toFixed(3), stone: m.color,
+    bg: session ? m.deep : '#D9E0CC', ink: session ? '#E6EBDC' : '#1F2B1F',
+    isWelcome: screen === 'welcome', isVoice: screen === 'voice', isListen: screen === 'listen', isNotice: screen === 'notice',
+    agreed, notAgreed: !agreed, enterBg: agreed ? '#1F2B1F' : '#BCC6AE', enterFg: agreed ? '#FFFFFF' : '#3C4B38',
+    toggleAgree: () => this.setState({ agreed: !agreed }), enter: go('home'),
+    goNotice: () => this.setState({ screen: 'notice', from: screen }), fromNotice: () => this.setState({ screen: this.state.from || 'home' }),
+    speak: () => voiceOn ? listen() : this.setState({ screen: 'voice' }),
+    allowVoice: () => { this.setState({ voiceOk: true }); listen(); }, voiceOn, voiceOff: () => this.setState({ voiceOk: false }),
+    heard: () => this.begin('lift'),
+    isHome: screen === 'home', isSession: session, isEnd: screen === 'end', isHelp: screen === 'help', isSafety: screen === 'safety',
+    langs: [['kn', 'ಕನ್ನಡ'], ['hi', 'हिन्दी'], ['te', 'తెలుగు'], ['en', 'English']].map((x) => ({ name: x[1], on: x[0] === lang, bg: x[0] === lang ? '#1F2B1F' : 'transparent', fg: x[0] === lang ? '#FFFFFF' : '#1F2B1F', pick: () => this.setState({ lang: x[0] }) })),
+    moods: ['settle', 'lift', 'focus', 'ease'].map((id) => ({ name: t[id], color: MOODS[id].color, shape: MOODS[id].shape, pick: () => this.begin(id, id === 'ease') })),
+    justStart: () => this.begin('ease'),
+    pauseLabel: paused ? t.resume : t.pause,
+    togglePause: () => { if (this.ac) { try { paused ? this.ac.resume() : this.ac.suspend(); } catch (e) {} } this.setState({ paused: !paused }); },
+    stop: go('end'), goHome: go('home'), goHelp: go('help'), goSafety: go('safety'),
+    afters: ['calmer', 'same', 'worse'].map((id) => ({ name: t[id], on: id === after, bg: id === after ? '#55704A' : 'transparent', fg: id === after ? '#FFFFFF' : '#1F2B1F', pick: () => this.setState({ after: id }) })),
+    offerHelp, quietHelp: !offerHelp
+  };
+}
+}
+</script>
+</body>
+</html>

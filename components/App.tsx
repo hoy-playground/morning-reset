@@ -1,0 +1,206 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LANGS, LANG_NAME, MOODS, PLAN, streak, type Lang, type Mood } from "../lib/config.ts";
+import { COPY } from "../lib/copy.ts";
+import { Player } from "../lib/player.ts";
+import { Recorder } from "../lib/recorder.ts";
+import { consentNow, load, save, today, type Saved } from "../lib/store.ts";
+import { Session } from "./Session.tsx";
+import { Notice } from "./Notice.tsx";
+
+type Screen = "welcome" | "home" | "voice" | "listen" | "session" | "end" | "help" | "safety" | "notice";
+
+const Mic = ({ size = 22 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+  </svg>
+);
+
+const LEAVES = [
+  "M44 119C36 96 44 78 62 66C70 88 64 106 44 119Z", "M92 107C98 128 114 138 136 136C130 116 114 106 92 107Z",
+  "M140 90C130 70 136 50 152 36C162 58 158 76 140 90Z", "M190 85C198 104 214 112 236 108C228 90 212 82 190 85Z",
+  "M232 74C220 56 224 36 238 22C250 42 248 62 232 74Z", "M272 60C282 78 298 84 318 78C308 62 292 56 272 60Z",
+  "M306 44C294 30 296 14 308 4C320 20 320 34 306 44Z",
+];
+
+export function App() {
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const [screen, setScreen] = useState<Screen>("home");
+  const [from, setFrom] = useState<Screen>("home");
+  const [ticked, setTicked] = useState(false);
+  const [mood, setMood] = useState<Mood>("ease");
+  const [low, setLow] = useState(false);
+  const [after, setAfter] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const player = useRef<Player | null>(null);
+  const recorder = useRef<Recorder | null>(null);
+
+  useEffect(() => {
+    const s = load();
+    setSaved(s);
+    setScreen(s.agreed ? "home" : "welcome");
+    return () => { recorder.current?.cancel(); player.current?.stop(); };
+  }, []);
+  useEffect(() => { if (saved) document.documentElement.lang = saved.lang; }, [saved]);
+  useEffect(() => { window.scrollTo(0, 0); }, [screen]);
+
+  const update = useCallback((change: Partial<Saved>) => setSaved((s) => {
+    const next = { ...s!, ...change };
+    save(next);
+    return next;
+  }), []);
+
+  if (!saved) return <main className="page" />;
+  const t = COPY[saved.lang], lang: Lang = saved.lang;
+
+  const quiet = () => { recorder.current?.cancel(); recorder.current = null; player.current?.stop(); player.current = null; };
+  const go = (next: Screen) => () => { quiet(); setBusy(false); setMessage(""); setScreen(next); };
+
+  const begin = (next: Mood, feltLow: boolean, said = "") => {
+    const p = player.current ?? new Player();
+    player.current = p;
+    p.mode("playback");
+    setMood(next); setLow(feltLow); setAfter(""); setMessage(""); setScreen("session");
+    void p.start(next, lang, said, new URLSearchParams(location.search).has("quick"));
+  };
+
+  const listen = async () => {
+    // Created during the tap, so sound is allowed later without another one.
+    const p = player.current ?? new Player(), r = new Recorder();
+    player.current = p; recorder.current = r;
+    p.mode("play-and-record");
+    setMessage(""); setBusy(false); setScreen("listen");
+    const giveUp = () => { if (recorder.current !== r) return; quiet(); setBusy(false); setMessage(t.unclear); setScreen("home"); };
+    try {
+      const audio = await r.record(p.ctx);
+      if (recorder.current !== r) return;
+      if (!audio) return giveUp();
+      setBusy(true);
+      const form = new FormData();
+      form.set("audio", audio); form.set("lang", lang);
+      const res = await fetch("/api/listen", { method: "POST", body: form, signal: AbortSignal.timeout(30_000) });
+      const heard = res.ok ? await res.json() : null;
+      if (recorder.current !== r) return;
+      if (heard?.distress) { quiet(); setBusy(false); setScreen("help"); return; }
+      if (!heard?.mood) return giveUp();
+      recorder.current = null; setBusy(false);
+      begin(heard.mood, heard.mood === "ease", heard.said);
+    } catch { giveUp(); }
+  };
+
+  const finish = (whole: boolean) => {
+    player.current?.stop(); player.current = null;
+    if (whole && !saved.days.includes(today())) update({ days: [...saved.days, today()].slice(-400) });
+    setScreen("end");
+  };
+
+  if (screen === "session" && player.current)
+    return <Session player={player.current} mood={mood} t={t} onEnd={finish} />;
+
+  const languages = (
+    <nav className="langs" aria-label="Language">
+      {LANGS.map((l) => <button key={l} lang={l} aria-pressed={l === lang} onClick={() => { setMessage(""); update({ lang: l }); }}>{LANG_NAME[l]}</button>)}
+    </nav>
+  );
+  const brand = <p className="brand" lang="en"><b>Morning Reset</b> by Align Wellness</p>;
+  const back = (to: Screen = "home") => <button className="back" onClick={go(saved.agreed ? to : "welcome")}>{t.back}</button>;
+  const talk = <button className="quiet" onClick={go("help")}>{t.talk}</button>;
+  const openNotice = () => { setFrom(screen); setScreen("notice"); };
+
+  if (screen === "welcome") return (
+    <main className="page">
+      {languages}{brand}
+      <h1 className="h-first">{t.first}</h1>
+      <div className="points"><p><b>{t.s4}</b></p><p>{t.s1}</p><p>{t.s2}</p><p>{t.s3}</p><p>{t.data}</p></div>
+      <button className="link left" onClick={openNotice}>{t.full}</button>
+      <div className="foot">
+        <label className="tick"><input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />{t.agree}</label>
+        <button className="solid" disabled={!ticked} onClick={() => { update({ agreed: consentNow() }); setScreen("home"); }}>{t.go}</button>
+        {talk}
+      </div>
+    </main>
+  );
+
+  if (screen === "home") return (
+    <main className="page">
+      {languages}{brand}
+      <h1 className="h-home">{t.hello}</h1>
+      <p className="ask">{t.ask}</p>
+      <p className="message" role="status">{message}</p>
+      <div className="stones">
+        {MOODS.map((m) => <button key={m} style={{ background: PLAN[m].color, borderRadius: PLAN[m].shape }} onClick={() => begin(m, m === "ease")}>{t[m]}</button>)}
+      </div>
+      <button className="outline" onClick={() => (saved.voice ? void listen() : setScreen("voice"))}><Mic /><span>{t.say}</span></button>
+      <button className="link" onClick={() => begin("ease", false)}>{t.just}</button>
+      <div className="foot centre"><button className="quiet" onClick={go("safety")}>{t.before}</button>{talk}</div>
+    </main>
+  );
+
+  if (screen === "voice") return (
+    <main className="page">
+      {back()}
+      <h1 className="h-inner">{t.vTitle}</h1>
+      <div className="points big"><p>{t.v1}</p><p>{t.v2}</p><p>{t.v3}</p><p>{t.v4}</p></div>
+      <div className="foot">
+        <button className="solid" onClick={() => { update({ voice: consentNow() }); void listen(); }}>{t.allow}</button>
+        <button className="outline" onClick={go("home")}>{t.deny}</button>
+      </div>
+    </main>
+  );
+
+  if (screen === "listen") return (
+    <main className="page">
+      {back()}
+      <div className={busy ? "ear" : "ear on"}><div><Mic size={64} /></div></div>
+      <h1 className="h-centre" aria-live="polite">{busy ? t.moment : t.hear}</h1>
+      <p className="ask centre">{t.ask}</p>
+      <div className="foot"><button className="solid" disabled={busy} onClick={() => recorder.current?.finish()}>{t.done}</button></div>
+    </main>
+  );
+
+  if (screen === "end") {
+    const n = streak(saved.days, today()), offer = low || after === "worse";
+    return (
+      <main className="page">
+        <svg className="vine" viewBox="0 0 342 150" aria-hidden="true">
+          <path d="M10 120C80 124 110 84 170 86S270 60 332 30" fill="none" stroke="#3C4B38" strokeWidth="3" strokeLinecap="round" />
+          {LEAVES.map((d, i) => <path key={i} d={d} fill={i < Math.min(n, 7) ? "#55704A" : "none"} stroke="#6B7A62" strokeWidth="2" />)}
+        </svg>
+        <p className="days">{n > 1 ? t.streak.replace("{n}", String(n)) : n === 1 ? t.first1 : ""}</p>
+        <h1 className="h-end">{t.now}</h1>
+        <div className="answers">
+          {(["calmer", "same", "worse"] as const).map((a) => (
+            <button key={a} aria-pressed={after === a} onClick={() => { setAfter(a); update({ after: [...saved.after.filter((x) => x.day !== today()), { day: today(), answer: a }].slice(-60) }); }}>{t[a]}</button>
+          ))}
+        </div>
+        {offer && <button className="solid clay" onClick={go("help")}>{t.talk}</button>}
+        <div className="foot"><button className="solid" onClick={go("home")}>{t.done}</button>{!offer && talk}</div>
+      </main>
+    );
+  }
+
+  if (screen === "help") return (
+    <main className="page">
+      {back()}
+      <h1 className="h-inner">{t.talk}</h1>
+      <p className="help">{t.helpBody}</p>
+      <a className="call" href="tel:14416"><span>Tele MANAS</span><strong>14416</strong></a>
+      <a className="outline tall" href="tel:112">{t.danger}</a>
+    </main>
+  );
+
+  if (screen === "notice") return <Notice back={t.back} onBack={() => setScreen(from)} />;
+
+  return (
+    <main className="page">
+      {back()}
+      <h1 className="h-inner">{t.before}</h1>
+      <div className="points big"><p>{t.s1}</p><p>{t.s2}</p><p>{t.s3}</p><p>{t.s4}</p></div>
+      <div className="foot">
+        <button className="outline" onClick={openNotice}>{t.full}</button>
+        {saved.voice && <button className="solid clay" onClick={() => update({ voice: null })}>{t.micOff}</button>}
+      </div>
+    </main>
+  );
+}

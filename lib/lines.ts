@@ -1,0 +1,107 @@
+import type { Lang, Mood } from "./config.ts";
+
+// Fixed lines the guide can always speak, even if every live call fails.
+// Kannada, Hindi and Telugu are drafts for a native speaker to check.
+
+type ByMood = Record<Mood, string>;
+type Lines = { greet: ByMood; meet: ByMood; settle: string; intention: ByMood; in: string; out: string };
+
+export const LINES: Record<Lang, Lines> = {
+  en: {
+    greet: {
+      settle: "Good morning. You're here now. Let the sound settle around you.",
+      lift: "Good morning. No need to rush. Let the sound wake you gently.",
+      focus: "Good morning. Before the day begins, this time is yours.",
+      ease: "Good morning. Come as you are. Just rest with the sound.",
+    },
+    meet: {
+      settle: "A restless start is fine. There is nowhere to rush to.",
+      lift: "Tired is fine. We will begin slowly.",
+      focus: "A full day is waiting. It can wait five minutes.",
+      ease: "A heavy morning is allowed. You don't have to change it.",
+    },
+    settle: "Let your shoulders drop, and feel the ground hold you.",
+    intention: {
+      settle: "Today, one thing at a time.",
+      lift: "Today, a gentle pace is enough.",
+      focus: "Today, start with what matters most.",
+      ease: "Today, be kind to yourself.",
+    },
+    in: "Breathe in", out: "Breathe out",
+  },
+  kn: {
+    greet: {
+      settle: "ಶುಭೋದಯ. ಈಗ ನೀವು ಇಲ್ಲಿದ್ದೀರಿ. ಈ ನಾದ ನಿಮ್ಮ ಸುತ್ತ ನೆಲೆಸಲಿ.",
+      lift: "ಶುಭೋದಯ. ಆತುರ ಬೇಡ. ಈ ನಾದ ನಿಮ್ಮನ್ನು ಮೆಲ್ಲಗೆ ಎಚ್ಚರಿಸಲಿ.",
+      focus: "ಶುಭೋದಯ. ದಿನ ಶುರುವಾಗುವ ಮುನ್ನ, ಈ ಸಮಯ ನಿಮ್ಮದು.",
+      ease: "ಶುಭೋದಯ. ಇದ್ದ ಹಾಗೆಯೇ ಬನ್ನಿ. ಈ ನಾದದೊಂದಿಗೆ ಸುಮ್ಮನೆ ವಿಶ್ರಮಿಸಿ.",
+    },
+    meet: {
+      settle: "ಮನಸ್ಸು ಚಡಪಡಿಸಿದರೂ ಪರವಾಗಿಲ್ಲ. ಎಲ್ಲಿಗೂ ಓಡಬೇಕಿಲ್ಲ.",
+      lift: "ಆಯಾಸವಾಗಿದ್ದರೂ ಪರವಾಗಿಲ್ಲ. ನಿಧಾನವಾಗಿ ಶುರು ಮಾಡೋಣ.",
+      focus: "ತುಂಬಾ ಕೆಲಸ ಕಾಯುತ್ತಿದೆ. ಐದು ನಿಮಿಷ ಕಾಯಲಿ.",
+      ease: "ಮನಸ್ಸು ಭಾರವಾಗಿದ್ದರೂ ಪರವಾಗಿಲ್ಲ. ಅದನ್ನು ಬದಲಿಸಬೇಕಿಲ್ಲ.",
+    },
+    settle: "ಭುಜಗಳನ್ನು ಸಡಿಲಗೊಳಿಸಿ. ನೆಲ ನಿಮ್ಮನ್ನು ಹೊತ್ತಿದೆ ಎಂದು ಅನುಭವಿಸಿ.",
+    intention: {
+      settle: "ಇವತ್ತು, ಒಂದೊಂದೇ ಕೆಲಸ.",
+      lift: "ಇವತ್ತು, ನಿಧಾನವಾದರೂ ಸಾಕು.",
+      focus: "ಇವತ್ತು, ಮುಖ್ಯವಾದದ್ದರಿಂದ ಶುರು ಮಾಡಿ.",
+      ease: "ಇವತ್ತು, ನಿಮ್ಮ ಮೇಲೆ ನಿಮಗೆ ಕರುಣೆ ಇರಲಿ.",
+    },
+    in: "ಉಸಿರು ಒಳಗೆ", out: "ಉಸಿರು ಹೊರಗೆ",
+  },
+  hi: {
+    greet: {
+      settle: "सुप्रभात। अब आप यहाँ हैं। इस ध्वनि को अपने चारों ओर ठहरने दें।",
+      lift: "सुप्रभात। कोई जल्दी नहीं। इस ध्वनि को आपको धीरे से जगाने दें।",
+      focus: "सुप्रभात। दिन शुरू होने से पहले, यह समय आपका है।",
+      ease: "सुप्रभात। जैसे हैं, वैसे ही आइए। बस इस ध्वनि के साथ ठहरिए।",
+    },
+    meet: {
+      settle: "मन बेचैन है, कोई बात नहीं। कहीं भागना नहीं है।",
+      lift: "थकान है, कोई बात नहीं। हम धीरे-धीरे शुरू करेंगे।",
+      focus: "बहुत काम इंतज़ार कर रहा है। वह पाँच मिनट रुक सकता है।",
+      ease: "मन भारी है, कोई बात नहीं। उसे बदलना ज़रूरी नहीं।",
+    },
+    settle: "कंधों को ढीला छोड़ें। महसूस करें कि ज़मीन आपको सँभाले हुए है।",
+    intention: {
+      settle: "आज, एक समय में एक ही काम।",
+      lift: "आज, धीमी चाल भी काफ़ी है।",
+      focus: "आज, सबसे ज़रूरी काम से शुरू करें।",
+      ease: "आज, अपने साथ नरमी रखें।",
+    },
+    in: "साँस अंदर", out: "साँस बाहर",
+  },
+  te: {
+    greet: {
+      settle: "శుభోదయం. ఇప్పుడు మీరు ఇక్కడ ఉన్నారు. ఈ నాదం మీ చుట్టూ నెమ్మదిగా నిండనివ్వండి.",
+      lift: "శుభోదయం. తొందర ఏమీ లేదు. ఈ నాదం మిమ్మల్ని మెల్లగా మేల్కొలపనివ్వండి.",
+      focus: "శుభోదయం. రోజు మొదలయ్యే ముందు, ఈ సమయం మీది.",
+      ease: "శుభోదయం. మీరు ఎలా ఉన్నారో అలాగే రండి. ఈ నాదంతో కాసేపు ఉండండి.",
+    },
+    meet: {
+      settle: "మనసు అశాంతిగా ఉన్నా పర్వాలేదు. ఎక్కడికీ పరుగెత్తాల్సిన పని లేదు.",
+      lift: "అలసటగా ఉన్నా పర్వాలేదు. నెమ్మదిగా మొదలుపెడదాం.",
+      focus: "చాలా పని ఎదురుచూస్తోంది. అది ఐదు నిమిషాలు ఆగగలదు.",
+      ease: "మనసు భారంగా ఉన్నా పర్వాలేదు. దాన్ని మార్చాల్సిన పని లేదు.",
+    },
+    settle: "భుజాలను వదులు చేయండి. నేల మిమ్మల్ని మోస్తోందని గమనించండి.",
+    intention: {
+      settle: "ఈ రోజు, ఒక్కొక్క పని.",
+      lift: "ఈ రోజు, నెమ్మదిగా నడిచినా చాలు.",
+      focus: "ఈ రోజు, ముఖ్యమైన దానితో మొదలుపెట్టండి.",
+      ease: "ఈ రోజు, మీ పట్ల మీరు దయగా ఉండండి.",
+    },
+    in: "శ్వాస లోపలికి", out: "శ్వాస బయటికి",
+  },
+};
+
+/** Looks up a fixed line by a short key such as "in", "settle" or "greet-lift". */
+export function fixedLine(lang: Lang, key: string): string | null {
+  const l = LINES[lang];
+  if (key === "in" || key === "out" || key === "settle") return l[key];
+  const [kind, mood] = key.split("-");
+  if ((kind === "greet" || kind === "meet" || kind === "intention") && Object.hasOwn(l[kind], mood)) return l[kind][mood as Mood];
+  return null;
+}

@@ -1,1 +1,55 @@
-# morning-reset
+# Morning Reset
+
+**A five-minute, eyes-closed morning ritual with singing bowls and a guide who speaks Kannada, Hindi, Telugu or English.** By Align Wellness, for the Sarvam Year-End Hackathon.
+
+You tap how you woke up, or say it in your own words. The app then guides your breathing, plays a short sound bath and leaves you with one sentence for the day. The guide's words are new each morning.
+
+## How Sarvam AI is used
+
+| Product | Job in the app | Code |
+| --- | --- | --- |
+| Sarvam 105B | Writes three new lines each morning, to suit the mood and the person's own words | `writeLines` |
+| Mayura | Turns those lines into everyday Kannada, Hindi or Telugu | `translate` |
+| Instant Voice Cloning | Speaks every line in the practitioner's own voice, in all four languages | `speakCloned` |
+| Bulbul | Backup voice, so the guide is never silent | `speakBulbul` |
+| Saaras | Understands a spoken answer in any of the four languages | `speechToEnglish` |
+| Prism | Chooses the session, and notices if someone may need help | `readMood` |
+
+All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
+
+## Built to be calm and careful
+
+- **It always finishes.** The whole session is scheduled on the phone at the start. If Sarvam or the internet fails, it carries on with fixed lines.
+- **Code sets the breathing, not AI.** Two minutes of gentle breaths, with no holds.
+- **No medical claims.** Every AI line is checked before it is spoken. A line that fails is replaced.
+- **Help is close by.** If a spoken answer suggests a crisis, no session starts and India's free Tele MANAS line (14416) is shown instead.
+- **Private by design.** No account. Recordings and transcripts are never stored. Voice has its own consent and is optional.
+
+This is a relaxation routine, not medical care.
+
+## Run it yourself
+
+You need Node 22.18 or later and a [Sarvam API key](https://indus.sarvam.ai/key-management).
+
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and fill it in:
+   - `SARVAM_API_KEY`: your key
+   - `SARVAM_VOICE_ID`: a voice saved in Content Studio, starting with `svc-`. Leave it empty to use Bulbul.
+3. `npm run dev`, then open http://localhost:3000
+
+**To deploy on Vercel:** import this repo, add the same two variables, and deploy.
+
+- `/test` checks every Sarvam product, one language at a time.
+- Add `?quick=1` to the address for a one-minute preview session.
+- `npm test` runs the checks on timing, wording and safety.
+
+## Sounds
+
+Recordings go in `public/sounds` as `low.mp3`, `mid.mp3`, `high.mp3`, `rim.mp3` and `close.mp3`. Any that are missing are replaced by a simple tone.
+
+## More
+
+- [`SPEC.md`](SPEC.md): the full specification
+- [`design-reference.html`](design-reference.html): the design prototype's source
+
+The Kannada, Hindi and Telugu text is still being checked by native speakers.

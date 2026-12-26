@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { LANGS, MOODS, PLAN, partAt, streak, timeline } from "../lib/config.ts";
+import { allow, lineIsSafe, soundsLikeCrisis } from "../lib/guard.ts";
+import { COPY } from "../lib/copy.ts";
+import { LINES, fixedLine } from "../lib/lines.ts";
+
+test("every full session is exactly five minutes, with two minutes of whole breaths", () => {
+  for (const m of MOODS) {
+    const tl = timeline(m);
+    assert.equal(tl.end, 300);
+    assert.equal(tl.bath - tl.breathe, 120);
+    assert.equal(tl.rounds * (PLAN[m].inhale + PLAN[m].exhale), 120);
+    assert.equal(tl.bath + tl.bathLength, tl.intention);
+    assert.ok(PLAN[m].bath.every(([at]) => at < tl.bathLength));
+    assert.ok(PLAN[m].exhale > PLAN[m].inhale);
+  }
+});
+test("parts follow each other in order, in full and quick sessions", () => {
+  for (const m of MOODS) for (const quick of [false, true]) {
+    const tl = timeline(m, quick), seen: string[] = [];
+    for (let t = 0; t <= tl.end; t += 0.5) { const p = partAt(t, tl); if (seen.at(-1) !== p) seen.push(p); }
+    assert.deepEqual(seen, ["arrive", "settle", "breathe", "bath", "intention", "close", "done"]);
+  }
+});
+test("the word check stops medical claims, long lines and markup", () => {
+  for (const bad of ["This will heal you.", "A treatment for anxiety.", "Hold your breath now.", "<b>Hi</b>", "", "word ".repeat(19), null]) assert.equal(lineIsSafe(bad), false, String(bad));
+  assert.equal(lineIsSafe("Today, let one small thing be enough."), true);
+});
+test("our own English lines pass the same check", () => {
+  const l = LINES.en;
+  for (const x of [l.settle, ...Object.values(l.greet), ...Object.values(l.meet), ...Object.values(l.intention)]) assert.ok(lineIsSafe(x), x);
+});
+test("plain statements of crisis are caught, ordinary tiredness is not", () => {
+  for (const s of ["I want to die", "I have been hurting myself", "there is no reason to live", "I feel suicidal", "I want to end my life"]) assert.ok(soundsLikeCrisis(s), s);
+  for (const s of ["I am dead tired", "slept badly, big meeting", "I want to end the day early"]) assert.ok(!soundsLikeCrisis(s), s);
+});
+test("all four languages have every screen text and every fixed line", () => {
+  const keys = Object.keys(COPY.en).sort();
+  for (const l of LANGS) {
+    assert.deepEqual(Object.keys(COPY[l]).sort(), keys);
+    assert.ok(COPY[l].streak.includes("{n}"));
+    for (const k of ["in", "out", "settle", ...MOODS.flatMap((m) => [`greet-${m}`, `meet-${m}`, `intention-${m}`])]) assert.ok(fixedLine(l, k), `${l} ${k}`);
+  }
+  assert.equal(fixedLine("en", "greet-constructor"), null);
+  assert.equal(fixedLine("en", "anything"), null);
+});
+test("streaks count back from today, or from yesterday before today's session", () => {
+  assert.equal(streak(["2026-12-30", "2026-12-31", "2027-01-01"], "2027-01-01"), 3);
+  assert.equal(streak(["2026-12-30", "2026-12-31"], "2027-01-01"), 2);
+  assert.equal(streak(["2026-12-29"], "2027-01-01"), 0);
+});
+test("the usage limit holds, then clears", () => {
+  for (let i = 0; i < 3; i++) assert.ok(allow("t", "a", 3, 1000, 0));
+  assert.equal(allow("t", "a", 3, 1000, 1), false);
+  assert.ok(allow("t", "a", 3, 1000, 2000));
+});
