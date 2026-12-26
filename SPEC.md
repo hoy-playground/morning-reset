@@ -126,7 +126,7 @@ three voice clips
 | If spoken: turn speech into text | saaras:v4 | POST /speech-to-text | mode: translate, straight to English; WebM and MP4 accepted; 30 seconds at most |
 | If spoken: pick the mood, check for distress | sarvam-prism | POST /v2/systemone | One choice question; one yes/no (noul) question, flagged from 0.3 upwards |
 | Write the lines in English | `sarvam-105b` | `POST /v2/chat/completions` | `response_format: json_schema`, strict |
-| Turn them into the chosen language | `mayura:v1` | `POST /translate` | `mode: modern-colloquial`; 1,000 characters at most; skipped for English |
+| Turn them into the chosen language | `mayura:v1` | `POST /translate` | `mode: formal`, because the colloquial modes mix in English words; 1,000 characters at most; skipped for English |
 | Speak them in your voice | Instant Voice Cloning (beta) | POST /voices/clone | Saved voice\_id; pace 0.5–2.0, start at 0.8; 1,000 characters at most |
 | Backup voice if cloning fails | `bulbul:v3` | `POST /text-to-speech` | `pace` 0.5–2.0, start at 0.8; `kn-IN`, hi-IN, te-IN or `en-IN` |
 
