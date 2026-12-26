@@ -125,9 +125,9 @@ export class Player {
     source.loop = true; source.loopStart = 1; source.loopEnd = 41;
     source.connect(gain).connect(this.out);
     gain.gain.setValueAtTime(0, now);
-    gain.gain.setTargetAtTime(0.5, now, 3);
-    if (this.t < tl.bath) gain.gain.setTargetAtTime(0.25, s + tl.bath, 2);
-    if (this.t < tl.intention) gain.gain.setTargetAtTime(0.4, s + tl.intention, 2);
+    gain.gain.setTargetAtTime(1.15, now, 3);
+    if (this.t < tl.bath) gain.gain.setTargetAtTime(0.5, s + tl.bath, 2);
+    if (this.t < tl.intention) gain.gain.setTargetAtTime(0.9, s + tl.intention, 2);
     gain.gain.setTargetAtTime(0, s + tl.end - 7, 2);
     source.start(now, 1);
     source.stop(s + tl.end + 1);
@@ -225,6 +225,13 @@ export class Player {
         this.say(slot, buffer, place(slot));
       }));
     });
+  }
+
+  /** One bowl, so people can check their volume before they begin. */
+  async test() {
+    await this.ctx.resume();
+    await this.loading;
+    if (!this.closed && !this.started && this.sounds.mid) this.play(this.sounds.mid, 0, 0.9, this.bowls);
   }
 
   pause() { return this.ctx.suspend(); }

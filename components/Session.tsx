@@ -12,6 +12,8 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
   const [paused, setPaused] = useState(false);
   const [dim, setDim] = useState(false);
   const awake = useRef(0);
+  const still = useRef(false);
+  still.current = paused;
   const end = useRef(onEnd);
   end.current = onEnd;
   const plan = PLAN[mood];
@@ -44,11 +46,11 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
         if (gone) void l.release(); else lock = l;
       } catch { /* not supported, or battery saver */ }
     };
-    const again = () => { if (document.visibilityState === "visible") void keep(); };
+    const again = () => { if (document.visibilityState !== "visible") return; void keep(); if (!still.current) void player.resume(); };
     void keep();
     document.addEventListener("visibilitychange", again);
     return () => { gone = true; void lock?.release(); document.removeEventListener("visibilitychange", again); };
-  }, []);
+  }, [player]);
 
   const toggle = () => { void (paused ? player.resume() : player.pause()); setPaused(!paused); };
   return (

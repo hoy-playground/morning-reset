@@ -193,6 +193,7 @@ export function App() {
       <h1 className="h-inner">{t.poseTitle}</h1>
       <p className="ask">{t.poseBody}</p>
       <p className="phones"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 15v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="2" /><rect x="17" y="14" width="4" height="6" rx="2" /></svg>{t.phones}</p>
+      <button className="try" onClick={() => void player.current?.test()}>{t.test}</button>
       <div className="poses" style={{ "--deep": PLAN[mood].deep } as React.CSSProperties}>
         {(["sit", "lie"] as const).map((how) => (
           <button key={how} onClick={() => begin(how)}>
