@@ -1,14 +1,15 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LANGS, LANG_NAME, MOODS, PLAN, streak, type Lang, type Mood } from "../lib/config.ts";
+import { LANGS, LANG_NAME, MOODS, PLAN, streak, type Lang, type Mood, type Pose } from "../lib/config.ts";
 import { COPY } from "../lib/copy.ts";
 import { Player } from "../lib/player.ts";
 import { Recorder } from "../lib/recorder.ts";
 import { consentNow, load, save, today, type Saved } from "../lib/store.ts";
 import { Session } from "./Session.tsx";
+import { Figure } from "./Figure.tsx";
 import { Notice } from "./Notice.tsx";
 
-type Screen = "welcome" | "home" | "voice" | "listen" | "session" | "end" | "help" | "safety" | "notice";
+type Screen = "welcome" | "home" | "voice" | "listen" | "pose" | "session" | "end" | "help" | "safety" | "notice";
 
 const Mic = ({ size = 22 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -30,6 +31,8 @@ export function App() {
   const [ticked, setTicked] = useState(false);
   const [mood, setMood] = useState<Mood>("ease");
   const [low, setLow] = useState(false);
+  const [pose, setPose] = useState<Pose>("sit");
+  const said = useRef("");
   const [after, setAfter] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,12 +60,19 @@ export function App() {
   const quiet = () => { recorder.current?.cancel(); recorder.current = null; player.current?.stop(); player.current = null; };
   const go = (next: Screen) => () => { quiet(); setBusy(false); setMessage(""); setScreen(next); };
 
-  const begin = (next: Mood, feltLow: boolean, said = "") => {
+  /** The mood is known; now ask how the person would like to rest. */
+  const choose = (next: Mood, feltLow: boolean, words = "") => {
+    player.current ??= new Player(); // starts loading the bowls straight away
+    player.current.mode("playback");
+    said.current = words;
+    setMood(next); setLow(feltLow); setAfter(""); setMessage(""); setScreen("pose");
+  };
+  const begin = (how: Pose) => {
     const p = player.current ?? new Player();
     player.current = p;
-    p.mode("playback");
-    setMood(next); setLow(feltLow); setAfter(""); setMessage(""); setScreen("session");
-    void p.start(next, lang, said, new URLSearchParams(location.search).has("quick"));
+    void p.resume();
+    setPose(how); setScreen("session");
+    void p.start(mood, how, lang, said.current, new URLSearchParams(location.search).has("quick"));
   };
 
   const listen = async () => {
@@ -85,7 +95,7 @@ export function App() {
       if (heard?.distress) { quiet(); setBusy(false); setScreen("help"); return; }
       if (!heard?.mood) return giveUp();
       recorder.current = null; setBusy(false);
-      begin(heard.mood, heard.mood === "ease", heard.said);
+      choose(heard.mood, heard.mood === "ease", heard.said);
     } catch { giveUp(); }
   };
 
@@ -96,7 +106,7 @@ export function App() {
   };
 
   if (screen === "session" && player.current)
-    return <Session player={player.current} mood={mood} t={t} onEnd={finish} />;
+    return <Session player={player.current} mood={mood} pose={pose} t={t} onEnd={finish} />;
 
   const languages = (
     <nav className="langs" aria-label="Language">
@@ -129,10 +139,10 @@ export function App() {
       <p className="ask">{t.ask}</p>
       <p className="message" role="status">{message}</p>
       <div className="stones">
-        {MOODS.map((m) => <button key={m} style={{ background: PLAN[m].color, borderRadius: PLAN[m].shape }} onClick={() => begin(m, m === "ease")}>{t[m]}</button>)}
+        {MOODS.map((m) => <button key={m} style={{ background: PLAN[m].color, borderRadius: PLAN[m].shape }} onClick={() => choose(m, m === "ease")}>{t[m]}</button>)}
       </div>
       <button className="outline" onClick={() => (saved.voice ? void listen() : setScreen("voice"))}><Mic /><span>{t.say}</span></button>
-      <button className="link" onClick={() => begin("ease", false)}>{t.just}</button>
+      <button className="link" onClick={() => choose("ease", false)}>{t.just}</button>
       <div className="foot centre"><button className="quiet" onClick={go("safety")}>{t.before}</button>{talk}</div>
     </main>
   );
@@ -156,6 +166,25 @@ export function App() {
       <h1 className="h-centre" aria-live="polite">{busy ? t.moment : t.hear}</h1>
       <p className="ask centre">{t.ask}</p>
       <div className="foot"><button className="solid" disabled={busy} onClick={() => recorder.current?.finish()}>{t.done}</button></div>
+    </main>
+  );
+
+  if (screen === "pose") return (
+    <main className="page">
+      {back()}
+      <h1 className="h-inner">{t.poseTitle}</h1>
+      <p className="ask">{t.poseBody}</p>
+      <div className="poses" style={{ "--deep": PLAN[mood].deep } as React.CSSProperties}>
+        {(["sit", "lie"] as const).map((how) => (
+          <button key={how} onClick={() => begin(how)}>
+            <svg viewBox={how === "sit" ? "-160 -128 320 160" : "-160 -112 320 144"} aria-hidden="true">
+              <ellipse className="halo" cx="0" cy={how === "sit" ? -52 : -34} rx={how === "sit" ? 92 : 134} ry={how === "sit" ? 80 : 58} fill={PLAN[mood].color} opacity=".55" />
+              <Figure pose={how} />
+            </svg>
+            {t[how]}
+          </button>
+        ))}
+      </div>
     </main>
   );
 

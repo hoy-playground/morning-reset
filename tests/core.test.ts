@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LANGS, MOODS, PLAN, partAt, streak, timeline } from "../lib/config.ts";
+import { LANGS, MOODS, PLAN, partAt, streak, strikesFor, timeline } from "../lib/config.ts";
 import { allow, lineIsSafe, soundsLikeCrisis } from "../lib/guard.ts";
 import { COPY } from "../lib/copy.ts";
 import { LINES, fixedLine } from "../lib/lines.ts";
@@ -29,7 +29,7 @@ test("the word check stops medical claims, long lines and markup", () => {
 });
 test("our own English lines pass the same check", () => {
   const l = LINES.en;
-  for (const x of [l.settle, ...Object.values(l.greet), ...Object.values(l.meet), ...Object.values(l.intention)]) assert.ok(lineIsSafe(x), x);
+  for (const x of [l.settle, ...Object.values(l.greet), ...Object.values(l.pose), ...Object.values(l.meet), ...Object.values(l.intention)]) assert.ok(lineIsSafe(x), x);
 });
 test("plain statements of crisis are caught, ordinary tiredness is not", () => {
   for (const s of ["I want to die", "I have been hurting myself", "there is no reason to live", "I feel suicidal", "I want to end my life"]) assert.ok(soundsLikeCrisis(s), s);
@@ -40,10 +40,11 @@ test("all four languages have every screen text and every fixed line", () => {
   for (const l of LANGS) {
     assert.deepEqual(Object.keys(COPY[l]).sort(), keys);
     assert.ok(COPY[l].streak.includes("{n}"));
-    for (const k of ["in", "out", "settle", ...MOODS.flatMap((m) => [`greet-${m}`, `meet-${m}`, `intention-${m}`])]) assert.ok(fixedLine(l, k), `${l} ${k}`);
+    for (const k of ["in", "out", "settle", "pose-sit", "pose-lie", ...MOODS.flatMap((m) => [`greet-${m}`, `meet-${m}`, `intention-${m}`])]) assert.ok(fixedLine(l, k), `${l} ${k}`);
   }
   assert.equal(fixedLine("en", "greet-constructor"), null);
   assert.equal(fixedLine("en", "anything"), null);
+  assert.equal(fixedLine("en", "pose-stand"), null);
 });
 test("streaks count back from today, or from yesterday before today's session", () => {
   assert.equal(streak(["2026-12-30", "2026-12-31", "2027-01-01"], "2027-01-01"), 3);
@@ -54,4 +55,13 @@ test("the usage limit holds, then clears", () => {
   for (let i = 0; i < 3; i++) assert.ok(allow("t", "a", 3, 1000, 0));
   assert.equal(allow("t", "a", 3, 1000, 1), false);
   assert.ok(allow("t", "a", 3, 1000, 2000));
+});
+test("the picture's strikes are in order, inside the session, and use real bowls", () => {
+  for (const m of MOODS) for (const quick of [false, true]) {
+    const tl = timeline(m, quick), all = strikesFor(m, tl);
+    assert.equal(all[0].at, 0);
+    assert.equal(all.at(-1)!.at, tl.close);
+    assert.ok(all.every((s, i) => s.at < tl.end && s.bowl >= 0 && s.bowl <= 6 && (i === 0 || s.at >= all[i - 1].at)));
+    assert.ok(tl.pose + 7 < tl.lines);
+  }
 });

@@ -6,6 +6,8 @@ export type Mood = (typeof MOODS)[number];
 export const LANG_CODE: Record<Lang, string> = { kn: "kn-IN", hi: "hi-IN", te: "te-IN", en: "en-IN" };
 export const LANG_NAME: Record<Lang, string> = { kn: "ಕನ್ನಡ", hi: "हिन्दी", te: "తెలుగు", en: "English" };
 
+export type Pose = "sit" | "lie";
+
 export const isLang = (x: unknown): x is Lang => LANGS.includes(x as Lang);
 export const isMood = (x: unknown): x is Mood => MOODS.includes(x as Mood);
 
@@ -33,6 +35,8 @@ export const PLAN: Record<Mood, MoodPlan> = {
 };
 
 export type Timeline = {
+  /** When the guide helps people settle into their position. */
+  pose: number;
   lines: number; breathe: number; rounds: number; bath: number; bathLength: number;
   intention: number; close: number; end: number;
 };
@@ -40,10 +44,41 @@ export type Timeline = {
 /** The session clock, in seconds. Code owns every duration; the language model never sets one. */
 export function timeline(mood: Mood, quick = false): Timeline {
   const round = PLAN[mood].inhale + PLAN[mood].exhale;
-  if (!quick) return { lines: 40, breathe: 60, rounds: 120 / round, bath: 180, bathLength: 75, intention: 255, close: 275, end: 300 };
+  if (!quick) return { pose: 17, lines: 40, breathe: 60, rounds: 120 / round, bath: 180, bathLength: 75, intention: 255, close: 275, end: 300 };
   // A one-minute preview for testing and demos: add ?quick=1 to the address.
-  const breathe = 32, bath = breathe + round;
-  return { lines: 15, breathe, rounds: 1, bath, bathLength: 14, intention: bath + 14, close: bath + 22, end: bath + 28 };
+  const breathe = 40, bath = breathe + round;
+  return { pose: 13, lines: 23, breathe, rounds: 1, bath, bathLength: 14, intention: bath + 14, close: bath + 22, end: bath + 28 };
+}
+
+/** A bowl being struck, for the picture: when, which of the seven bowls (0 is the lowest), and how hard. */
+export type Strike = { at: number; bowl: number; force: number };
+
+// Measured from the recordings, in seconds from the start of each one.
+const BATH_STRIKES: Record<Mood, [number, number][]> = {
+  settle: [[0, 1], [12, 2], [20.2, 3], [28.7, 4], [36.7, 5], [42.9, 6], [49.8, 5], [55.9, 4], [62.1, 3], [68.1, 2]],
+  focus: [[2.5, 4], [10.5, 5], [16.7, 6], [23.5, 5], [29.6, 4], [35.9, 3], [41.9, 2], [47.7, 1], [53.3, 0], [61.1, 1], [68, 2]],
+  lift: [[2.5, 4], [8.8, 3], [14.8, 2], [20.6, 1], [26.2, 0], [34, 1], [40.9, 2], [46.5, 3], [53, 4], [59.3, 5], [65.4, 6]],
+  ease: [[2.4, 3], [8.8, 4], [15.2, 5], [21, 6], [28.6, 5], [35.3, 4], [42.1, 3], [48.5, 2], [54.6, 1], [62.1, 0]],
+};
+const SINGLE: Record<Bowl, number> = { low: 1, mid: 3, high: 6 };
+
+/** Softer strikes under the breathing, away from the start of each breath. */
+export function breatheStrikes(mood: Mood, tl: Timeline): number[] {
+  const out: number[] = [];
+  for (let at = tl.breathe + 1; at < tl.bath - 8; at += PLAN[mood].breatheEvery) out.push(at);
+  return out;
+}
+
+/** Every strike in a session, in order, so the picture matches the sound. */
+export function strikesFor(mood: Mood, tl: Timeline): Strike[] {
+  const plan = PLAN[mood], round = plan.inhale + plan.exhale, main = SINGLE[plan.opening];
+  return [
+    { at: 0, bowl: main, force: 1 },
+    ...breatheStrikes(mood, tl).map((at) => ({ at, bowl: main, force: 0.6 })),
+    ...Array.from({ length: tl.rounds }, (_, i) => ({ at: tl.breathe + i * round, bowl: SINGLE.high, force: 0.35 })),
+    ...BATH_STRIKES[mood].filter(([at]) => at < tl.bathLength - 1).map(([at, bowl]) => ({ at: tl.bath + at, bowl, force: 0.9 })),
+    { at: tl.close, bowl: 0, force: 1 },
+  ].sort((a, b) => a.at - b.at);
 }
 
 export type Part = "arrive" | "settle" | "breathe" | "bath" | "intention" | "close" | "done";

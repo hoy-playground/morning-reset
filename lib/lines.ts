@@ -1,13 +1,17 @@
-import type { Lang, Mood } from "./config.ts";
+import type { Lang, Mood, Pose } from "./config.ts";
 
 // Fixed lines the guide can always speak, even if every live call fails.
 // Kannada, Hindi and Telugu are drafts for a native speaker to check.
 
 type ByMood = Record<Mood, string>;
-type Lines = { greet: ByMood; meet: ByMood; settle: string; intention: ByMood; in: string; out: string };
+type Lines = { greet: ByMood; pose: Record<Pose, string>; meet: ByMood; settle: string; intention: ByMood; in: string; out: string };
 
 export const LINES: Record<Lang, Lines> = {
   en: {
+    pose: {
+      sit: "Sit comfortably, with your hands resting. Let your eyes close.",
+      lie: "Lie down comfortably, with your arms loose. Let your eyes close.",
+    },
     greet: {
       settle: "Good morning. You're here now. Let the sound settle around you.",
       lift: "Good morning. No need to rush. Let the sound wake you gently.",
@@ -30,6 +34,10 @@ export const LINES: Record<Lang, Lines> = {
     in: "Breathe in", out: "Breathe out",
   },
   kn: {
+    pose: {
+      sit: "ಆರಾಮವಾಗಿ ಕುಳಿತುಕೊಳ್ಳಿ. ಕೈಗಳು ಸುಮ್ಮನೆ ಇರಲಿ. ಕಣ್ಣುಗಳು ಮುಚ್ಚಲಿ.",
+      lie: "ಆರಾಮವಾಗಿ ಮಲಗಿ. ಕೈಗಳು ಸಡಿಲವಾಗಿರಲಿ. ಕಣ್ಣುಗಳು ಮುಚ್ಚಲಿ.",
+    },
     greet: {
       settle: "ಶುಭೋದಯ. ಈಗ ನೀವು ಇಲ್ಲಿದ್ದೀರಿ. ಈ ನಾದ ನಿಮ್ಮ ಸುತ್ತ ನೆಲೆಸಲಿ.",
       lift: "ಶುಭೋದಯ. ಆತುರ ಬೇಡ. ಈ ನಾದ ನಿಮ್ಮನ್ನು ಮೆಲ್ಲಗೆ ಎಚ್ಚರಿಸಲಿ.",
@@ -52,6 +60,10 @@ export const LINES: Record<Lang, Lines> = {
     in: "ಉಸಿರು ಒಳಗೆ", out: "ಉಸಿರು ಹೊರಗೆ",
   },
   hi: {
+    pose: {
+      sit: "आराम से बैठिए। हाथों को ढीला छोड़ दीजिए। आँखें बंद होने दीजिए।",
+      lie: "आराम से लेट जाइए। बाँहों को ढीला छोड़ दीजिए। आँखें बंद होने दीजिए।",
+    },
     greet: {
       settle: "सुप्रभात। अब आप यहाँ हैं। इस ध्वनि को अपने चारों ओर ठहरने दें।",
       lift: "सुप्रभात। कोई जल्दी नहीं। इस ध्वनि को आपको धीरे से जगाने दें।",
@@ -74,6 +86,10 @@ export const LINES: Record<Lang, Lines> = {
     in: "साँस अंदर", out: "साँस बाहर",
   },
   te: {
+    pose: {
+      sit: "సౌకర్యంగా కూర్చోండి. చేతులను వదులుగా ఉంచండి. కళ్ళు మూసుకోండి.",
+      lie: "సౌకర్యంగా పడుకోండి. చేతులను వదులుగా ఉంచండి. కళ్ళు మూసుకోండి.",
+    },
     greet: {
       settle: "శుభోదయం. ఇప్పుడు మీరు ఇక్కడ ఉన్నారు. ఈ నాదం మీ చుట్టూ నెమ్మదిగా నిండనివ్వండి.",
       lift: "శుభోదయం. తొందర ఏమీ లేదు. ఈ నాదం మిమ్మల్ని మెల్లగా మేల్కొలపనివ్వండి.",
@@ -102,6 +118,7 @@ export function fixedLine(lang: Lang, key: string): string | null {
   const l = LINES[lang];
   if (key === "in" || key === "out" || key === "settle") return l[key];
   const [kind, mood] = key.split("-");
+  if (kind === "pose") return mood === "sit" || mood === "lie" ? l.pose[mood] : null;
   if ((kind === "greet" || kind === "meet" || kind === "intention") && Object.hasOwn(l[kind], mood)) return l[kind][mood as Mood];
   return null;
 }

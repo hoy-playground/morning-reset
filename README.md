@@ -19,6 +19,8 @@ All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 
 ## Built to be calm and careful
 
+- **Sit or lie down.** People choose how to rest, and the guide settles them into that position.
+- **A sound bath you can see.** Seven bowls surround a resting figure. Each one glows and ripples when it is struck, timed to the real recordings.
 - **It always finishes.** The whole session is scheduled on the phone at the start. If Sarvam or the internet fails, it carries on with fixed lines.
 - **Code sets the breathing, not AI.** Two minutes of gentle breaths, with no holds.
 - **No medical claims.** Every AI line is checked before it is spoken. A line that fails is replaced.

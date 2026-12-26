@@ -1,6 +1,6 @@
 // Plays one session on a single Web Audio clock. Everything the session needs is scheduled up front,
 // so it finishes by itself if the network drops. New lines replace the fixed ones when they arrive.
-import { PLAN, timeline, type Lang, type Mood, type Timeline } from "./config.ts";
+import { PLAN, breatheStrikes, strikesFor, timeline, type Lang, type Mood, type Pose, type Strike, type Timeline } from "./config.ts";
 import { LINES } from "./lines.ts";
 
 type Sound = "low" | "mid" | "high" | "rim" | "close";
@@ -34,7 +34,9 @@ export class Player {
   private started = 0;
   private closed = false;
   tl: Timeline = timeline("ease");
-  text: Record<Slot | "greet", string> = { greet: "", meet: "", settle: "", intention: "" };
+  /** Every bowl strike in this session, for the picture. */
+  strikes: Strike[] = [];
+  text: Record<Slot | "greet" | "pose", string> = { greet: "", pose: "", meet: "", settle: "", intention: "" };
 
   /** Must be created inside a tap, or phones will keep it silent. */
   constructor() {
@@ -99,16 +101,17 @@ export class Player {
     g.setTargetAtTime(1, s + to, 1.2);
   }
 
-  async start(mood: Mood, lang: Lang, said: string, quick: boolean) {
+  async start(mood: Mood, pose: Pose, lang: Lang, said: string, quick: boolean) {
     const plan = PLAN[mood], tl = (this.tl = timeline(mood, quick)), lines = LINES[lang];
-    this.text = { greet: lines.greet[mood], meet: lines.meet[mood], settle: lines.settle, intention: lines.intention[mood] };
+    this.strikes = strikesFor(mood, tl);
+    this.text = { greet: lines.greet[mood], pose: lines.pose[pose], meet: lines.meet[mood], settle: lines.settle, intention: lines.intention[mood] };
     // Ask for the new lines straight away; the opening bowl covers the wait.
     const live = fetch("/api/session", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mood, lang, said, day: new Date().getDay() }), signal: AbortSignal.timeout(45_000),
     }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const voice = (line: string) => this.fetchClip(`/api/voice?lang=${lang}&line=${line}`);
-    const greet = voice(`greet-${mood}`), breathIn = voice("in"), breathOut = voice("out");
+    const greet = voice(`greet-${mood}`), settleIn = voice(`pose-${pose}`), breathIn = voice("in"), breathOut = voice("out");
     const meet = voice(`meet-${mood}`), settle = voice("settle"), intention = voice(`intention-${mood}`);
 
     await this.loading;
@@ -118,7 +121,7 @@ export class Player {
 
     this.play(s[plan.opening], 0, 0.9, this.bowls);
     const round = plan.inhale + plan.exhale;
-    for (let at = tl.breathe + 1; at < tl.bath - 8; at += plan.breatheEvery) this.play(s[plan.opening], at, 0.3, this.bowls);
+    for (const at of breatheStrikes(mood, tl)) this.play(s[plan.opening], at, 0.3, this.bowls);
     for (let i = 0; i < tl.rounds; i++) this.play(s.high, tl.breathe + i * round, 0.1, this.bowls);
     // The sound bath is a continuous performance, chosen by mood. A layered version stands by
     // on its own channel and plays only if the recording doesn't arrive in time.
@@ -140,13 +143,14 @@ export class Player {
     const squeeze = tl.bathLength / 75;
     for (const [at, bowl, volume] of plan.bath) this.play(s[bowl], tl.bath + at * squeeze, volume, layers);
     this.play(s.close, tl.close, 0.8, this.bowls);
-    this.duck(3.5, Math.min(13, tl.lines - 1));
+    this.duck(3.5, tl.pose + 7);
     this.duck(tl.lines - 0.5, tl.breathe - 1);
     this.duck(tl.intention + 0.5, tl.close - 5);
 
     const settleAt = tl.lines + (tl.breathe - tl.lines) / 2;
     const place = (slot: Slot) => (slot === "meet" ? tl.lines : slot === "settle" ? settleAt : tl.intention + 1);
-    void greet.then((b) => { if (b && !this.closed && this.t < tl.lines - 6) this.play(b, 4, 1, this.out); });
+    void greet.then((b) => { if (b && !this.closed && this.t < tl.pose - 5) this.play(b, 4, 1, this.out); });
+    void settleIn.then((b) => { if (b && !this.closed && this.t < tl.pose + 1) this.play(b, tl.pose, 1, this.out); });
     const replaced = new Set<Slot>();
     for (const [slot, clip] of [["meet", meet], ["settle", settle], ["intention", intention]] as const)
       void clip.then((b) => { if (b && !this.closed && !replaced.has(slot) && this.t < place(slot) + 1) this.say(slot, b, place(slot)); });

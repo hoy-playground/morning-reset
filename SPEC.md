@@ -10,7 +10,7 @@ Morning Reset is a five-minute, eyes-closed morning ritual in Kannada, Hindi, Te
 
 **Done means:** a first-time user opens a link on a phone, agrees to the short notice, taps or says a mood, closes their eyes and finishes a full session without touching the screen again.
 
-**Look:** earth and leaf. Moods are river stones in moss, clay, slate and soil on a pale leaf-green screen; the session is dark, with one stone that grows and shrinks with the breath. `design-reference.html` holds every screen, colour and line of text. The line “Morning Reset by Align Wellness” appears above the greeting on the first-visit and mood screens, in English in every language.
+**Look:** earth and leaf. Moods are river stones in moss, clay, slate and soil on a pale leaf-green screen; before a session, people choose to sit or lie down; the session is dark, with a figure in that position among seven bowls that glow and ripple as they are struck, and a soft light that follows the breath. `design-reference.html` holds every screen, colour and line of text. The line “Morning Reset by Align Wellness” appears above the greeting on the first-visit and mood screens, in English in every language.
 
 ## The five-minute session
 

@@ -1,53 +1,36 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { PLAN, partAt, type Mood } from "../lib/config.ts";
+import { PLAN, partAt, type Mood, type Pose } from "../lib/config.ts";
 import type { Copy } from "../lib/copy.ts";
 import type { Player } from "../lib/player.ts";
+import { Scene } from "./Scene.tsx";
 
-const RINGS = [0, 1, 2, 3];
+type Props = { player: Player; mood: Mood; pose: Pose; t: Copy; onEnd: (whole: boolean) => void };
 
-export function Session({ player, mood, t, onEnd }: { player: Player; mood: Mood; t: Copy; onEnd: (whole: boolean) => void }) {
-  const [caption, setCaption] = useState<string>(t.eyes);
+export function Session({ player, mood, pose, t, onEnd }: Props) {
+  const [caption, setCaption] = useState<string>(t[pose]);
   const [paused, setPaused] = useState(false);
-  const stone = useRef<HTMLDivElement>(null);
-  const rings = useRef<(HTMLDivElement | null)[]>([]);
   const end = useRef(onEnd);
   end.current = onEnd;
   const plan = PLAN[mood];
 
   useEffect(() => {
-    let frame = 0, over = false;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let over = false;
     const round = plan.inhale + plan.exhale;
     const step = () => {
       if (over) return;
-      const now = player.t, tl = player.tl, part = partAt(now, tl);
+      const now = player.t, tl = player.tl, text = player.text, part = partAt(now, tl);
       if (part === "done") { over = true; end.current(true); return; }
-      let size = 0.7, line = "";
-      if (part === "arrive") line = now > 4 ? player.text.greet : t.eyes;
-      else if (part === "settle") line = now < (tl.lines + tl.breathe) / 2 ? player.text.meet : player.text.settle;
-      else if (part === "breathe") {
-        const p = (now - tl.breathe) % round, up = p < plan.inhale;
-        line = up ? t.in : t.out;
-        const k = up ? p / plan.inhale : 1 - (p - plan.inhale) / plan.exhale;
-        size = 0.7 + 0.6 * (0.5 - 0.5 * Math.cos(Math.PI * k));
-      } else if (part === "bath") line = t.listen;
-      else line = player.text.intention;
-      setCaption(line);
-      if (stone.current) stone.current.style.transform = `scale(${still ? 1 : size})`;
-      const flow = !still && (part === "arrive" || part === "bath" || part === "close");
-      rings.current.forEach((r, i) => {
-        if (!r) return;
-        const d = flow ? 0.75 + ((now * 0.13 + i * 0.35) % 1.4) : 1.15 + i * 0.25;
-        r.style.transform = `scale(${d})`;
-        r.style.opacity = String(flow ? Math.max(0, 0.6 * (1 - (d - 0.75) / 1.4)) : 0.3 - i * 0.06);
-      });
+      if (part === "arrive") setCaption(now < 4 ? t[pose] : now < tl.pose ? text.greet : text.pose);
+      else if (part === "settle") setCaption(now < (tl.lines + tl.breathe) / 2 ? text.meet : text.settle);
+      else if (part === "breathe") setCaption((now - tl.breathe) % round < plan.inhale ? t.in : t.out);
+      else if (part === "bath") setCaption(t.listen);
+      else setCaption(text.intention);
     };
-    const draw = () => { step(); if (!over) frame = requestAnimationFrame(draw); };
-    draw();
-    const slow = setInterval(step, 1000); // keeps time if the screen is off and frames stop
-    return () => { over = true; cancelAnimationFrame(frame); clearInterval(slow); };
-  }, [player, plan, t]);
+    step();
+    const timer = setInterval(step, 100);
+    return () => { over = true; clearInterval(timer); };
+  }, [player, plan, pose, t]);
 
   useEffect(() => {
     let lock: { release(): Promise<void> } | null = null, gone = false;
@@ -66,10 +49,7 @@ export function Session({ player, mood, t, onEnd }: { player: Player; mood: Mood
   const toggle = () => { void (paused ? player.resume() : player.pause()); setPaused(!paused); };
   return (
     <main className="session" style={{ background: plan.deep }}>
-      <div className="pool" aria-hidden="true">
-        {RINGS.map((i) => <div key={i} className="ring" ref={(el) => { rings.current[i] = el; }} />)}
-        <div className="stone" ref={stone} style={{ background: plan.color }} />
-      </div>
+      <Scene player={player} mood={mood} pose={pose} />
       <p className="caption">{caption}</p>
       <div className="controls">
         <button onClick={toggle}>{paused ? t.resume : t.pause}</button>
