@@ -10,6 +10,8 @@ type Props = { player: Player; mood: Mood; pose: Pose; t: Copy; onEnd: (whole: b
 export function Session({ player, mood, pose, t, onEnd }: Props) {
   const [caption, setCaption] = useState<string>(t[pose]);
   const [paused, setPaused] = useState(false);
+  const [dim, setDim] = useState(false);
+  const awake = useRef(0);
   const end = useRef(onEnd);
   end.current = onEnd;
   const plan = PLAN[mood];
@@ -21,6 +23,8 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
       if (over) return;
       const now = player.t, tl = player.tl, text = player.text, part = partAt(now, tl);
       if (part === "done") { over = true; end.current(true); return; }
+      // Once the breathing is under way the screen darkens, because eyes are closed. A tap brings it back for a while.
+      setDim(tl.end >= 300 && now > tl.breathe + 25 && now < tl.close && now > awake.current);
       if (part === "arrive") setCaption(now < 4 ? t[pose] : now < tl.pose ? text.greet : text.pose);
       else if (part === "settle") setCaption(now < (tl.lines + tl.breathe) / 2 ? text.meet : text.settle);
       else if (part === "breathe") setCaption((now - tl.breathe) % round < plan.inhale ? t.in : t.out);
@@ -48,13 +52,14 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
 
   const toggle = () => { void (paused ? player.resume() : player.pause()); setPaused(!paused); };
   return (
-    <main className="session" style={{ background: plan.deep }}>
+    <main className="session" style={{ background: plan.deep }} onClick={() => { awake.current = player.t + 12; setDim(false); }}>
       <Scene player={player} mood={mood} pose={pose} />
       <p className="caption">{caption}</p>
       <div className="controls">
         <button onClick={toggle}>{paused ? t.resume : t.pause}</button>
         <button onClick={() => onEnd(false)}>{t.end}</button>
       </div>
+      <div className={dim && !paused ? "veil down" : "veil"} />
     </main>
   );
 }

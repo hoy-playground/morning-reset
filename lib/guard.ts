@@ -7,12 +7,15 @@ const AVOID = /\b(heal\w*|cure\w*|treat\w*|therap\w*|detox\w*|anxiety|depress\w*
 // The guide speaks to "you". These words mean the model is describing its task instead.
 const ECHO = /\b(acknowledge|sentence|own words|own_words|the person|if given|starting with|help them|how they|one part of)\b/i;
 
+// Eyes are closed and the body is at rest, so nothing may call people out of it.
+const STIR = /\b(open\w* (your |the )?eyes|eyes (\w+ )?open|(get|stand|sit|rise) up|walk around)\b/i;
+
 /** True if an English line is short, plain and free of medical claims. */
 export function lineIsSafe(line: unknown, maxWords = 18): line is string {
   if (typeof line !== "string") return false;
   const text = line.trim();
   const words = text.split(/\s+/).length;
-  return text.length > 0 && words <= maxWords && !AVOID.test(text) && !ECHO.test(text) && !/[<>{}[\]#*]/.test(text);
+  return text.length > 0 && words <= maxWords && !AVOID.test(text) && !ECHO.test(text) && !STIR.test(text) && !/[<>{}[\]#*]/.test(text);
 }
 
 const SCRIPT: Record<Lang, RegExp> = { kn: /[\u0C80-\u0CFF]/, hi: /[\u0900-\u097F]/, te: /[\u0C00-\u0C7F]/, en: /[A-Za-z]/ };

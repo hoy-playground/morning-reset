@@ -2,9 +2,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LANGS, LANG_ENGLISH, LANG_NAME, MOODS, PLAN, streak, type Lang, type Mood, type Pose } from "../lib/config.ts";
 import { COPY, type Copy } from "../lib/copy.ts";
+import { byRule } from "../lib/letters.ts";
+import { allFixed } from "../lib/lines.ts";
 import { Player } from "../lib/player.ts";
 import { Recorder } from "../lib/recorder.ts";
 import { consentNow, load, save, today, type Saved } from "../lib/store.ts";
+import { Air, Backdrop, View } from "./Air.tsx";
 import { Session } from "./Session.tsx";
 import { Figure } from "./Figure.tsx";
 import { Notice } from "./Notice.tsx";
@@ -35,7 +38,6 @@ export function App() {
   const said = useRef("");
   const [after, setAfter] = useState("");
   const [followed, setFollowed] = useState(false);
-  const [roman, setRoman] = useState<{ lang: Lang; copy: Copy; lines: Record<string, string> } | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const player = useRef<Player | null>(null);
@@ -50,17 +52,6 @@ export function App() {
   useEffect(() => { if (saved) document.documentElement.lang = saved.lang; }, [saved]);
   useEffect(() => { window.scrollTo(0, 0); }, [screen]);
 
-  // English letters for people who speak a language but can't read its script. If they can't be fetched, the script stays.
-  const wanted = saved?.roman && saved.lang !== "en" ? saved.lang : null;
-  useEffect(() => {
-    if (!wanted) return;
-    let gone = false;
-    fetch(`/api/roman?lang=${wanted}`).then((r) => (r.ok ? r.json() : null)).then((got) => {
-      if (got && !gone) setRoman({ lang: wanted, copy: { ...COPY[wanted], ...got.copy }, lines: got.lines });
-    }).catch(() => undefined);
-    return () => { gone = true; };
-  }, [wanted]);
-
   const update = useCallback((change: Partial<Saved>) => setSaved((s) => {
     const next = { ...s!, ...change };
     save(next);
@@ -68,8 +59,10 @@ export function App() {
   }), []);
 
   if (!saved) return <main className="page" />;
-  const lang: Lang = saved.lang, letters = wanted && roman?.lang === wanted ? roman : null;
-  const t = letters?.copy ?? COPY[lang];
+  const lang: Lang = saved.lang, roman = saved.roman && lang !== "en";
+  // English letters for people who speak a language but can't read its script.
+  const spell = <T extends Record<string, string>>(x: T) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, byRule(v, lang)])) as T;
+  const t: Copy = roman ? spell(COPY[lang]) : COPY[lang];
 
   const quiet = () => { recorder.current?.cancel(); recorder.current = null; player.current?.stop(); player.current = null; };
   const go = (next: Screen) => () => { quiet(); setBusy(false); setMessage(""); setScreen(next); };
@@ -87,7 +80,7 @@ export function App() {
     player.current = p;
     void p.resume();
     setPose(how); setScreen("session");
-    void p.start(mood, how, lang, said.current, new URLSearchParams(location.search).has("quick"), letters?.lines ?? null);
+    void p.start(mood, how, lang, said.current, new URLSearchParams(location.search).has("quick"), roman ? spell(allFixed(lang)) : null);
   };
 
   const listen = async () => {
@@ -139,6 +132,7 @@ export function App() {
 
   if (screen === "welcome") return (
     <main className="page">
+      <Air />
       {languages}{script}{brand}
       <h1 className="h-first">{t.first}</h1>
       <div className="points"><p><b>{t.s4}</b></p><p>{t.s1}</p><p>{t.s2}</p><p>{t.s3}</p><p>{t.data}</p></div>
@@ -153,12 +147,13 @@ export function App() {
 
   if (screen === "home") return (
     <main className="page">
+      <Air />
       {languages}{script}{brand}
       <h1 className="h-home">{t.hello}</h1>
       <p className="ask">{t.ask}</p>
       <p className="message" role="status">{message}</p>
       <div className="stones">
-        {MOODS.map((m) => <button key={m} style={{ background: PLAN[m].color, borderRadius: PLAN[m].shape }} onClick={() => choose(m, m === "ease")}>{t[m]}</button>)}
+        {MOODS.map((m) => <button key={m} style={{ "--deep": PLAN[m].deep } as React.CSSProperties} onClick={() => choose(m, m === "ease")}><View mood={m} /><span>{t[m]}</span></button>)}
       </div>
       <button className="outline" onClick={() => (saved.voice ? void listen() : setScreen("voice"))}><Mic /><span>{t.say}</span></button>
       <button className="link" onClick={() => choose("ease", false)}>{t.just}</button>
@@ -168,6 +163,7 @@ export function App() {
 
   if (screen === "voice") return (
     <main className="page">
+      <Air />
       {back()}
       <h1 className="h-inner">{t.vTitle}</h1>
       <div className="points big"><p>{t.v1}</p><p>{t.v2}</p><p>{t.v3}</p><p>{t.v4}</p></div>
@@ -180,8 +176,9 @@ export function App() {
 
   if (screen === "listen") return (
     <main className="page">
+      <Air />
       {back()}
-      <div className={busy ? "ear" : "ear on"}><div><Mic size={64} /></div></div>
+      <div className={busy ? "ear" : "ear on"}><i /><i /><i /><div><Mic size={60} /></div></div>
       <h1 className="h-centre" aria-live="polite">{busy ? t.moment : t.hear}</h1>
       <p className="ask centre">{t.ask}</p>
       <div className="foot"><button className="solid" disabled={busy} onClick={() => recorder.current?.finish()}>{t.done}</button></div>
@@ -189,11 +186,13 @@ export function App() {
   );
 
   if (screen === "pose") return (
-    <main className="page">
+    <main className="page night">
+      <Backdrop mood={mood} />
       {back()}
       {followed && languages}
       <h1 className="h-inner">{t.poseTitle}</h1>
       <p className="ask">{t.poseBody}</p>
+      <p className="phones"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 15v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="2" /><rect x="17" y="14" width="4" height="6" rx="2" /></svg>{t.phones}</p>
       <div className="poses" style={{ "--deep": PLAN[mood].deep } as React.CSSProperties}>
         {(["sit", "lie"] as const).map((how) => (
           <button key={how} onClick={() => begin(how)}>
@@ -211,10 +210,11 @@ export function App() {
   if (screen === "end") {
     const n = streak(saved.days, today()), offer = low || after === "worse";
     return (
-      <main className="page">
+      <main className="page night">
+        <Backdrop mood={mood} />
         <svg className="vine" viewBox="0 0 342 150" aria-hidden="true">
-          <path d="M10 120C80 124 110 84 170 86S270 60 332 30" fill="none" stroke="#3C4B38" strokeWidth="3" strokeLinecap="round" />
-          {LEAVES.map((d, i) => <path key={i} d={d} fill={i < Math.min(n, 7) ? "#55704A" : "none"} stroke="#6B7A62" strokeWidth="2" />)}
+          <path d="M10 120C80 124 110 84 170 86S270 60 332 30" fill="none" stroke="#DDE6CF" strokeWidth="2.5" strokeLinecap="round" />
+          {LEAVES.map((d, i) => <path key={i} d={d} className={i < Math.min(n, 7) ? "leaf grown" : "leaf"} style={{ animationDelay: `${0.6 + i * 0.25}s` }} />)}
         </svg>
         <p className="days">{n > 1 ? t.streak.replace("{n}", String(n)) : n === 1 ? t.first1 : ""}</p>
         <h1 className="h-end">{t.now}</h1>
@@ -231,6 +231,7 @@ export function App() {
 
   if (screen === "help") return (
     <main className="page">
+      <Air />
       {back()}
       <h1 className="h-inner">{t.talk}</h1>
       <p className="help">{t.helpBody}</p>
@@ -243,6 +244,7 @@ export function App() {
 
   return (
     <main className="page">
+      <Air />
       {back()}
       <h1 className="h-inner">{t.before}</h1>
       <div className="points big"><p>{t.s1}</p><p>{t.s2}</p><p>{t.s3}</p><p>{t.s4}</p></div>

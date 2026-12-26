@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { LANGS, MOODS, PLAN, partAt, streak, strikesFor, timeline } from "../lib/config.ts";
 import { allow, lineFits, lineIsSafe, namesToday, soundsLikeCrisis } from "../lib/guard.ts";
+import { agreement, byRule } from "../lib/letters.ts";
 import { COPY } from "../lib/copy.ts";
 import { LINES, STYLE, allFixed, fixedLine } from "../lib/lines.ts";
 
@@ -73,4 +74,16 @@ test("the examples given to the line writer pass our own checks", () => {
   }
   assert.equal(lineFits("ಇವತ್ತು, gentle pace ಸಾಕು.", "kn"), false);
   assert.equal(lineFits("आज धीरे चलिए।", "kn"), false);
+});
+test("English letters keep the sounds of the original", () => {
+  assert.equal(byRule("ಶುಭೋದಯ", "kn"), "Shubhodaya");
+  assert.equal(byRule("ಇವತ್ತು, ಒಂದೊಂದೇ ಕೆಲಸ.", "kn"), "Ivattu, ondonde kelasa.");
+  assert.equal(byRule("నెమ్మదిగా మొదలుపెడదాం.", "te"), "Nemmadigaa modalupedadaam.");
+  assert.equal(byRule("आज बहुत काम है", "hi"), "Aaj bahut kaam hai");
+  assert.ok(agreement("Thakaan hai, koi baat nahi.", byRule("थकान है, कोई बात नहीं।", "hi")) > 0.85);
+  assert.ok(agreement("Aayaas aadhunika hova chaa parvatiya", byRule("ಆಯಾಸವಾಗಿದ್ದರೂ ಪರವಾಗಿಲ್ಲ.", "kn")) < 0.6);
+  for (const l of LANGS) for (const x of Object.values(COPY[l])) assert.ok(!/[\u0900-\u0DFF]/.test(byRule(x, l)), x);
+});
+test("lines never call people out of their rest", () => {
+  for (const s of ["A late night. Eyes gently open.", "Slowly open your eyes.", "Now get up slowly."]) assert.equal(lineIsSafe(s), false, s);
 });

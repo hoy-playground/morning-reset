@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { PLAN, partAt, type Mood, type Pose } from "../lib/config.ts";
 import type { Player } from "../lib/player.ts";
 import { Figure } from "./Figure.tsx";
+import { Place } from "./Place.tsx";
 
 // Seven bowls around the person, lowest to highest: [x, y, width].
 const BOWLS: [number, number, number][] = [
@@ -54,7 +55,7 @@ export function Scene({ player, mood, pose }: { player: Player; mood: Mood; pose
       aura.setAttribute("transform", `translate(195 ${pose === "sit" ? 262 : 300}) scale(${still ? 1 : 0.8 + 0.42 * k * depth})`);
       aura.style.opacity = String(0.55 + 0.35 * k * depth);
       person.setAttribute("transform", `translate(195 ${pose === "sit" ? 322 : 330}) scale(1 ${still ? 1 : 1 + 0.018 * k})`);
-      dawn.style.opacity = String(0.2 + 0.65 * smooth(t / tl.end));
+      dawn.style.opacity = String(0.1 + 0.5 * smooth(t / tl.end));
 
       const strikes = player.strikes;
       let next = strikes.findIndex((s) => s.at > t);
@@ -105,6 +106,7 @@ export function Scene({ player, mood, pose }: { player: Player; mood: Mood; pose
         <radialGradient id="ring"><stop offset="0" stopColor="#FFE3A3" stopOpacity=".95" /><stop offset="1" stopColor="#FFE3A3" stopOpacity="0" /></radialGradient>
       </defs>
 
+      <Place mood={mood} ground={plan.deep} />
       <ellipse data-part="dawn" cx="195" cy="205" rx="300" ry="215" fill="url(#dawn)" />
       {SPARKS.map(([x, y, wait]) => <circle key={wait} className="spark" cx={x} cy={y} r="1.8" fill="#F6E3B4" style={{ animationDelay: `-${wait}s` }} />)}
       <ellipse cx="195" cy="420" rx="212" ry="126" fill="#000" opacity=".2" />
@@ -128,17 +130,6 @@ export function Scene({ player, mood, pose }: { player: Player; mood: Mood; pose
         <path d="M5 -3L46 -34" stroke="#A8743F" strokeWidth="5" strokeLinecap="round" />
         <ellipse cx="4" cy="-2" rx="9" ry="8" fill="#E6D9BD" stroke="#B9A67F" strokeWidth="1.5" />
       </g>
-
-      {[0, 1].map((side) => (
-        <g key={side} transform={side ? "translate(390 0) scale(-1 1)" : undefined}>
-          <g className={side ? "branch late" : "branch"} fill="#7C9A6E">
-            <path d="M-6 6C40 14 84 40 112 84" fill="none" stroke="#5B7550" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M26 13C32 34 48 44 66 40C62 22 46 10 26 13Z" /><path d="M44 21C58 6 78 4 92 14C82 30 62 34 44 21Z" />
-            <path d="M66 36C68 58 82 70 98 70C98 50 84 38 66 36Z" opacity=".85" /><path d="M84 52C100 42 118 44 130 58C116 68 98 68 84 52Z" opacity=".85" />
-            <path d="M112 84C108 102 114 116 128 124C134 106 128 92 112 84Z" opacity=".7" />
-          </g>
-        </g>
-      ))}
     </svg>
   );
 }

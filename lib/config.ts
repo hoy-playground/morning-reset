@@ -54,6 +54,9 @@ export function timeline(mood: Mood, quick = false): Timeline {
 /** A bowl being struck, for the picture: when, which of the seven bowls (0 is the lowest), and how hard. */
 export type Strike = { at: number; bowl: number; force: number };
 
+/** Where each bowl sits, from -1 (far left) to 1 (far right), matching the picture. */
+export const PAN = [0, -0.45, 0.45, -0.65, 0.65, -0.75, 0.75];
+
 // Measured from the recordings, in seconds from the start of each one.
 const BATH_STRIKES: Record<Mood, [number, number][]> = {
   settle: [[0, 1], [12, 2], [20.2, 3], [28.7, 4], [36.7, 5], [42.9, 6], [49.8, 5], [55.9, 4], [62.1, 3], [68.1, 2]],
@@ -61,7 +64,7 @@ const BATH_STRIKES: Record<Mood, [number, number][]> = {
   lift: [[2.5, 4], [8.8, 3], [14.8, 2], [20.6, 1], [26.2, 0], [34, 1], [40.9, 2], [46.5, 3], [53, 4], [59.3, 5], [65.4, 6]],
   ease: [[2.4, 3], [8.8, 4], [15.2, 5], [21, 6], [28.6, 5], [35.3, 4], [42.1, 3], [48.5, 2], [54.6, 1], [62.1, 0]],
 };
-const SINGLE: Record<Bowl, number> = { low: 1, mid: 3, high: 6 };
+export const SINGLE: Record<Bowl, number> = { low: 1, mid: 3, high: 6 };
 
 /** Softer strikes under the breathing, away from the start of each breath. */
 export function breatheStrikes(mood: Mood, tl: Timeline): number[] {

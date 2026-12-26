@@ -1,6 +1,6 @@
 import { isLang } from "../../../lib/config.ts";
 import { LINES } from "../../../lib/lines.ts";
-import { identify, readMood, romanise, speakBulbul, speakCloned, transcribe, writeLines, type Written } from "../../../lib/sarvam.ts";
+import { identify, readMood, romanise, speakBulbul, speakCloned, transcribe, transliterate, writeLines, type Written } from "../../../lib/sarvam.ts";
 
 export const maxDuration = 60;
 
@@ -25,7 +25,10 @@ export async function GET(req: Request) {
     run("Voice cloning", async () => ({ text: sample, audio: await speakCloned(sample, lang) })),
     run("Bulbul (backup voice)", async () => ({ text: sample, audio: (bulbul = await speakBulbul(sample, lang)) })),
     run("Prism (mood)", async () => { const m = await readMood("I did not sleep well and I am very tired"); return { text: `Mood: ${m.mood}. Distress: ${m.distress ? "yes" : "no"}` }; }),
-    run("Transliteration", async () => ({ text: lang === "en" ? "Not needed for English" : await romanise(sample, lang) })),
+    run("Transliteration (Hindi)", async () => {
+      const line = LINES.hi.meet.lift, theirs = await transliterate(line, "hi");
+      return { text: `${theirs} = ${await romanise(line, "hi")}` };
+    }),
     run("Language identification", async () => {
       const found = await identify(sample);
       if (found !== lang) throw new Error(`Expected ${lang}, got ${found}`);

@@ -8,12 +8,14 @@ You tap how you woke up, or say it in your own words. The app then guides your b
 
 | Product | Job in the app | Code |
 | --- | --- | --- |
-| Sarvam 105B | Writes three new lines each morning, to suit the mood and the person's own words | `writeLines` |
-| Mayura | Turns those lines into everyday Kannada, Hindi or Telugu | `translate` |
+| Sarvam 105B | Writes three drafts of the guide's lines each morning, directly in the person's language, to suit the mood and their own words | `writeLines` |
+| Mayura | Turns every draft line back into English, so one word check protects all four languages | `toEnglish` |
+| Prism | Chooses the session and notices if someone may need help. Also judges how natural and kind each line sounds, so only the best is spoken | `readMood`, `rate` |
 | Instant Voice Cloning | Speaks every line in the practitioner's own voice, in all four languages | `speakCloned` |
 | Bulbul | Backup voice, so the guide is never silent | `speakBulbul` |
-| Saaras | Understands a spoken answer in any of the four languages | `speechToEnglish` |
-| Prism | Chooses the session, and notices if someone may need help | `readMood` |
+| Saaras | Understands a spoken answer, both in the person's language and in English | `transcribe` |
+| Language identification | Recognises which language was spoken, and the guide follows | `identify` |
+| Transliteration | Shows Hindi in English letters, used only when it matches the original's sounds | `romanise` |
 
 All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 
@@ -21,6 +23,10 @@ All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 
 - **Sit or lie down.** People choose how to rest, and the guide settles them into that position.
 - **A sound bath you can see.** Seven bowls surround a resting figure. Each one glows and ripples when it is struck, timed to the real recordings.
+- **Four places.** Each mood has its own: a river at dusk, a forest at first light, a courtyard and a lamp-lit room, with real nature sound.
+- **Sound around you.** With headphones, each bowl rings from where it sits in the picture.
+- **Made for closed eyes.** The screen darkens once the breathing is under way. A tap brings it back.
+- **Read it your way.** Kannada, Hindi and Telugu can all be shown in English letters.
 - **It always finishes.** The whole session is scheduled on the phone at the start. If Sarvam or the internet fails, it carries on with fixed lines.
 - **Code sets the breathing, not AI.** Two minutes of gentle breaths, with no holds.
 - **No medical claims.** Every AI line is checked before it is spoken. A line that fails is replaced.
@@ -52,7 +58,9 @@ Every bowl you hear was played and recorded by the Align Wellness practitioner. 
 - `bath-settle.mp3`, `bath-lift.mp3`, `bath-focus.mp3` and `bath-ease.mp3`: a different stretch of live playing for each mood
 - `low.mp3`, `mid.mp3`, `high.mp3` and `close.mp3`: single strikes for the opening, the breathing and the end
 
-The recordings are not licensed for reuse. If one can't load, a simple tone takes its place.
+The bowl recordings are not licensed for reuse. If one can't load, a simple tone takes its place.
+
+The nature sounds, `place-*.mp3`, are edited from free recordings: birds by kvgarlic, a stream by gluckose and wind by felix.blume (all CC0, Freesound), and crickets by Lisa Redfern and a fire by ezwa (both public domain, SoundBible). They were collected by the [Blanket](https://github.com/rafaelmardojai/blanket) project.
 
 ## More
 
