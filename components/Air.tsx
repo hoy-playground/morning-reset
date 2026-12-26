@@ -54,7 +54,7 @@ export function Air() {
 }
 
 /** The chosen place, filling the screen behind the steps before and after a session. */
-export const Backdrop = ({ mood }: { mood: Mood }) => (
+export const Backdrop = ({ mood, bowls = false }: { mood: Mood; bowls?: boolean }) => (
   <svg className="air" viewBox="0 -190 390 844" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs>
       <Brass />
@@ -64,7 +64,7 @@ export const Backdrop = ({ mood }: { mood: Mood }) => (
     <Place mood={mood} ground={PLAN[mood].deep} />
     <ellipse className="sun" cx="195" cy="470" rx="330" ry="200" fill="url(#pool)" />
     <ellipse cx="195" cy="506" rx="270" ry="86" fill="none" stroke="#F6E3B4" strokeOpacity=".22" strokeWidth="1.6" /><ellipse cx="195" cy="506" rx="226" ry="66" fill="none" stroke="#F6E3B4" strokeOpacity=".16" strokeWidth="1.6" />
-    <Front y={512} />
+    {bowls && <Front y={512} />}
     {[[50, 430, 0], [120, 520, 5], [170, 380, 9], [240, 470, 3], [290, 540, 11], [345, 410, 7], [205, 300, 13], [80, 330, 15]].map(([x, y, wait]) => <circle key={wait} className="spark" cx={x} cy={y} r="2.2" fill="#FFE9B8" style={{ animationDelay: `-${wait}s` }} />)}
     <rect x="-300" y="-420" width="1000" height="1300" fill="url(#veil)" />
   </svg>
@@ -100,4 +100,12 @@ const ART: Record<Style, React.JSX.Element> = {
   kindness: <g transform="translate(60 66)"><circle className="sun" style={{ transformOrigin: "0 -20px" }} cy="-20" r="42" fill="#FFE0C2" opacity=".35" /><g fill="#F7C3AE" stroke="#FFF0E2" strokeWidth="1.4"><path d="M0 0C-44 -4 -46 -26 -44 -32C-26 -32 -8 -18 0 0Z" opacity=".8" /><path d="M0 0C44 -4 46 -26 44 -32C26 -32 8 -18 0 0Z" opacity=".8" /><path d="M0 0C-26 -14 -28 -38 -22 -46C-8 -38 0 -20 0 0Z" /><path d="M0 0C26 -14 28 -38 22 -46C8 -38 0 -20 0 0Z" /><path d="M0 0C-14 -20 -12 -46 0 -56C12 -46 14 -20 0 0Z" fill="#FFD9C6" /></g></g>,
   gratitude: <g transform="translate(60 60)"><circle className="flicker" cy="-22" r="40" fill="#FFE2A0" opacity=".4" /><path className="flame" d="M0 -46C11 -29 10 -12 0 -9C-10 -12 -11 -29 0 -46Z" fill="#FFE39A" /><path d="M-34 -12C-22 -5 22 -5 34 -12C30 10 13 16 0 16C-13 16 -30 10 -34 -12Z" fill="#B7653C" /><ellipse cy="-11" rx="33" ry="6" fill="#74381F" /></g>,
 };
+export const BreathArt = ({ box }: { box: boolean }) => (
+  <svg viewBox="0 0 120 80" aria-hidden="true">
+    <g transform="translate(60 40)">
+      {Array.from({ length: 8 }, (_, i) => <path key={i} d="M0 0C-9 -9 -8 -22 0 -29C8 -22 9 -9 0 0Z" transform={`rotate(${i * 45}) scale(${box ? 0.72 : 1.15})`} fill="#FFE3C4" stroke="#FFF6E6" strokeWidth="1" opacity=".85" />)}
+      {box && <><rect x="-31" y="-31" width="62" height="62" rx="5" fill="none" stroke="#FFE3A3" strokeWidth="3.4" /><circle cx="31" cy="-31" r="6" fill="#FFF8E2" /></>}
+    </g>
+  </svg>
+);
 export const StyleArt = ({ style }: { style: Style }) => <svg viewBox="0 0 120 80" aria-hidden="true">{ART[style]}</svg>;

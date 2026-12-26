@@ -1,6 +1,6 @@
 // Plays one session on a single Web Audio clock. Everything the session needs is scheduled up front,
 // so it finishes by itself if the network drops. New lines replace the fixed ones when they arrive.
-import { PAN, PLAN, SINGLE, phases, strikesFor, timeline, type Breath, type Lang, type Mood, type Phase, type Pose, type Strike, type Timeline } from "./config.ts";
+import { PAN, PLAN, SINGLE, breathingOnly, phases, strikesFor, timeline, type Breath, type Lang, type Mood, type Phase, type Pose, type Strike, type Timeline } from "./config.ts";
 import { LINES, fixedLine } from "./lines.ts";
 import { asTimeline, sitting, sittingStrikes, stageOf, type Style } from "./meditation.ts";
 
@@ -37,7 +37,11 @@ export class Player {
   private closed = false;
   tl: Timeline = timeline("ease");
   round: [Phase, number][] = phases("ease", "gentle");
-  /** For a meditation: what to show, and from when. Empty in a Morning Reset. */
+  /** Which picture belongs to this session. */
+  kind: "bath" | "breathing" | Style = "bath";
+  /** When a meditation's own steps begin and end. */
+  span: [number, number] = [0, 1];
+  /** Outside the sound bath: what to show, and from when. */
   script: { at: number; text: string }[] = [];
   /** Every bowl strike in this session, for the picture. */
   strikes: Strike[] = [];
@@ -145,15 +149,15 @@ export class Player {
         level = phase === "in" ? high : phase === "out" ? low : level;
         param.linearRampToValueAtTime(level, at);
       }
-      param.linearRampToValueAtTime(rest, Math.max(at + 3, s + tl.bath + 3));
+      param.linearRampToValueAtTime(rest, Number.isFinite(tl.bath) ? Math.max(at + 3, s + tl.bath + 3) : at + 3);
     };
     if (place) {
       const level = this.ctx.createGain(), breath = this.ctx.createGain();
       breath.connect(level).connect(this.out);
       level.gain.setValueAtTime(0, now);
       level.gain.setTargetAtTime(1.15, now, 3);
-      if (tl.rounds && this.t < tl.bath) level.gain.setTargetAtTime(0.5, s + tl.bath, 2);
-      if (tl.rounds && this.t < tl.intention) level.gain.setTargetAtTime(0.9, s + tl.intention, 2);
+      if (Number.isFinite(tl.bath) && this.t < tl.bath) level.gain.setTargetAtTime(0.5, s + tl.bath, 2);
+      if (Number.isFinite(tl.intention) && this.t < tl.intention) level.gain.setTargetAtTime(0.9, s + tl.intention, 2);
       level.gain.setTargetAtTime(0, s + tl.end - 7, 2);
       if (tl.rounds) swell(breath.gain, 1, 0.65, 1.45);
       loop(place, breath);
@@ -191,7 +195,7 @@ export class Player {
     const voice = (line: string) => this.fetchClip(`/api/voice?lang=${lang}&line=${line}`);
     const greet = voice(`greet-${mood}`), settleIn = voice(`pose-${pose}`), round = phases(mood, breath);
     this.round = round;
-    const cues = Promise.all((["in", "hold", "out"] as const).map(async (phase) => [phase, round.some(([p]) => p === phase) ? await voice(phase) : null] as const));
+    const cues = this.cueClips(round, lang);
     const meet = voice(`meet-${mood}`), settle = voice("settle"), intention = voice(`intention-${mood}`);
 
     await this.loading;
@@ -236,17 +240,7 @@ export class Player {
     const replaced = new Set<Slot>();
     for (const [slot, clip] of [["meet", meet], ["settle", settle], ["intention", intention]] as const)
       void clip.then((b) => { if (b && !this.closed && !replaced.has(slot) && this.t < place(slot) + 1) this.say(slot, b, place(slot)); });
-    void cues.then((clips) => {
-      if (this.closed) return;
-      const spoken = Object.fromEntries(clips);
-      // Gentle breaths need three spoken rounds. Box breathing has more to follow, so its cues stay, growing softer.
-      let at = tl.breathe;
-      for (let r = 0; r < tl.rounds; r++) for (const [phase, seconds] of round) {
-        const clip = spoken[phase], loud = breath === "box" ? Math.max(0.5, 0.9 - r * 0.08) : r < 3 ? 0.9 : 0;
-        if (clip && loud && this.t < at) this.play(clip, at + 0.15, loud, this.out);
-        at += seconds;
-      }
-    });
+    this.cue(cues, tl, round, breath);
     void live.then(async (fresh) => {
       if (!fresh) return;
       await Promise.all((["meet", "settle", "intention"] as Slot[]).map(async (slot) => {
@@ -264,10 +258,46 @@ export class Player {
     });
   }
 
+  private cueClips(round: [Phase, number][], lang: Lang) {
+    return Promise.all((["in", "hold", "out"] as const).map(async (phase) => [phase, round.some(([p]) => p === phase) ? await this.fetchClip(`/api/voice?lang=${lang}&line=${phase}`) : null] as const));
+  }
+
+  /** Gentle breaths need three spoken rounds. Box breathing has more to follow, so its cues stay, growing softer. */
+  private cue(clips: ReturnType<Player["cueClips"]>, tl: Timeline, round: [Phase, number][], breath: Breath) {
+    void clips.then((found) => {
+      if (this.closed) return;
+      const spoken = Object.fromEntries(found);
+      let at = tl.breathe;
+      for (let r = 0; r < tl.rounds; r++) for (const [phase, seconds] of round) {
+        const clip = spoken[phase], loud = breath === "box" ? Math.max(0.5, 0.9 - r * 0.08) : r < 3 ? 0.9 : 0;
+        if (clip && loud && this.t < at) this.play(clip, at + 0.15, loud, this.out);
+        at += seconds;
+      }
+    });
+  }
+
+  /** A breathing exercise by itself: the guide, and nature rising and falling with the breath. No bowls. */
+  async breathe(breath: Breath, mood: Mood, pose: Pose, lang: Lang, quick: boolean, roman: Record<string, string> | null = null) {
+    const tl = (this.tl = breathingOnly(mood, breath, quick)), round = (this.round = phases(mood, breath));
+    this.kind = "breathing";
+    this.strikes = [];
+    const fixed = [{ at: 3, key: `greet-${mood}` }, { at: tl.pose, key: `pose-${pose}` }, { at: tl.close - 7, key: "back" }];
+    this.script = fixed.map(({ at, key }) => ({ at, text: roman?.[key] ?? fixedLine(lang, key) ?? "" }));
+    const clips = fixed.map(({ key }) => this.fetchClip(`/api/voice?lang=${lang}&line=${key}`)), cues = this.cueClips(round, lang);
+    await this.ctx.resume();
+    if (this.closed) return;
+    this.started = this.ctx.currentTime + 0.15;
+    void this.nature(mood, tl, round);
+    fixed.forEach(({ at }, i) => void clips[i].then((b) => { if (b && !this.closed && this.t < at + 2) this.play(b, at, 1, this.out); }));
+    this.cue(cues, tl, round, breath);
+  }
+
   /** A guided meditation: nature throughout, a bowl to begin and end, and long silences between the guide's words. */
   async meditate(style: Style, minutes: number, mood: Mood, pose: Pose, lang: Lang, said: string, quick: boolean, roman: Record<string, string> | null = null) {
     const plan = sitting(minutes, quick), tl = (this.tl = asTimeline(plan)), n = plan.steps.length;
     this.round = [];
+    this.kind = style;
+    this.span = [plan.steps[0], plan.back];
     this.strikes = sittingStrikes(mood, plan);
     const words = (key: string) => roman?.[key] ?? fixedLine(lang, key) ?? "";
     // Each stage has one fixed line. A step without one stays silent unless a new line arrives.

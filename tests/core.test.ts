@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BREATHS, FEELINGS, LANGS, MOODS, PLAN, breathAt, partAt, phases, streak, strikesFor, timeline } from "../lib/config.ts";
+import { BREATHS, FEELINGS, LANGS, MOODS, PLAN, breathAt, breathingOnly, partAt, phases, streak, strikesFor, timeline } from "../lib/config.ts";
 import { allow, lineFits, lineIsSafe, namesToday, soundsLikeCrisis } from "../lib/guard.ts";
 import { agreement, byRule } from "../lib/letters.ts";
 import { COPY } from "../lib/copy.ts";
@@ -138,4 +138,12 @@ test("the cloned voice speaks only words this server has passed", () => {
   assert.ok(!passIsGood("Rest here.", "hi", until, pass, 2000));
   assert.ok(!passIsGood("Rest here.", "en", until, pass, until + 1));
   assert.ok(!passIsGood("Rest here.", "en", until, "", 2000));
+});
+test("breathing by itself lasts about three minutes, in whole rounds, with room to finish", () => {
+  for (const m of MOODS) for (const b of BREATHS) {
+    const tl = breathingOnly(m, b), round = phases(m, b), length = round.reduce((n, [, s]) => n + s, 0);
+    assert.ok(tl.end >= 170 && tl.end <= 190, `${m} ${b} ${tl.end}`);
+    assert.equal(breathAt(tl.breathe + tl.rounds * length + 0.1, tl, round), null);
+    assert.ok(tl.close - 7 > tl.breathe + tl.rounds * length);
+  }
 });

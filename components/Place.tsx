@@ -9,7 +9,7 @@ const SKY: Record<Mood, [string, string, string]> = {
 const Trunk = ({ x, w, dark }: { x: number; w: number; dark: string }) => (
   <path d={`M${x - w * 0.8} 330C${x - w * 0.4} 230 ${x - w * 0.45} 60 ${x - w * 0.35} -420H${x + w * 0.35}C${x + w * 0.4} 60 ${x + w * 0.5} 230 ${x + w * 0.9} 330Z`} fill={dark} />
 );
-const Diya = ({ x, y, s = 1, wait = 0 }: { x: number; y: number; s?: number; wait?: number }) => (
+export const Diya = ({ x, y, s = 1, wait = 0 }: { x: number; y: number; s?: number; wait?: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     <circle className="flicker" style={{ animationDelay: `-${wait}s` }} cx="0" cy="-16" r="58" fill="url(#lamp)" />
     <path className="flame" style={{ animationDelay: `-${wait}s` }} d="M0 -36C9 -23 8 -10 0 -8C-8 -10 -9 -23 0 -36Z" fill="#FFD98A" />

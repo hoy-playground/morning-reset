@@ -64,17 +64,24 @@ export function timeline(mood: Mood, breath: Breath = "gentle", quick = false): 
   return { pose: 13, lines: 23, breathe, rounds: 1, bath, bathLength: 14, intention: bath + 14, close: bath + 22, end: bath + 28 };
 }
 
-/** Where in the breath a moment falls: the phase, how full the lungs are (0 to 1), or null once the rounds are over. */
-export function breathAt(t: number, tl: Timeline, round: [Phase, number][]): { phase: Phase; full: number } | null {
+export type Moment = { phase: Phase; full: number; step: number; done: number; left: number };
+/** Where in the breath a moment falls: the phase, how full the lungs are (0 to 1), and how much of the phase is done. Null outside the rounds. */
+export function breathAt(t: number, tl: Timeline, round: [Phase, number][]): Moment | null {
   const length = lengthOf(round), since = t - tl.breathe;
   if (since < 0 || since >= tl.rounds * length) return null;
   let p = since % length, full = 0;
-  for (const [phase, seconds] of round) {
+  for (const [step, [phase, seconds]] of round.entries()) {
     const end = phase === "in" ? 1 : phase === "out" ? 0 : full;
-    if (p < seconds) return { phase, full: full + (end - full) * (0.5 - 0.5 * Math.cos((Math.PI * p) / seconds)) };
+    if (p < seconds) return { phase, step, done: p / seconds, left: Math.ceil(seconds - p), full: full + (end - full) * (0.5 - 0.5 * Math.cos((Math.PI * p) / seconds)) };
     p -= seconds; full = end;
   }
   return null;
+}
+
+/** A breathing exercise by itself: about three minutes, with nature and the guide, and no bowls. */
+export function breathingOnly(mood: Mood, breath: Breath, quick = false): Timeline {
+  const round = lengthOf(phases(mood, breath)), breathe = 28, rounds = quick ? 2 : Math.round(130 / round), after = breathe + rounds * round;
+  return { pose: 13, lines: Infinity, breathe, rounds, bath: Infinity, bathLength: 0, intention: Infinity, close: after + 10, end: after + 22 };
 }
 
 /** A bowl being struck, for the picture: when, which of the seven bowls (0 is the lowest), and how hard. */

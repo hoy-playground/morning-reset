@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { PLAN, breathAt, partAt, type Mood, type Pose } from "../lib/config.ts";
 import type { Copy } from "../lib/copy.ts";
 import type { Player } from "../lib/player.ts";
+import { BreathScene, SitScene } from "./Practice.tsx";
 import { Scene } from "./Scene.tsx";
 
 type Props = { player: Player; mood: Mood; pose: Pose; t: Copy; onEnd: (whole: boolean) => void };
@@ -11,6 +12,7 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
   const [caption, setCaption] = useState<string>(t[pose]);
   const [paused, setPaused] = useState(false);
   const [dim, setDim] = useState(false);
+  const [breathing, setBreathing] = useState(false);
   const awake = useRef(0);
   const still = useRef(false);
   still.current = paused;
@@ -25,13 +27,16 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
       const now = player.t, tl = player.tl, text = player.text, part = partAt(now, tl);
       if (player.script.length) {
         if (now >= tl.end) { over = true; end.current(true); return; }
-        setDim(tl.end >= 180 && now > 45 && now < tl.close - 16 && now > awake.current);
+        setDim(player.kind !== "breathing" && tl.end >= 180 && now > 70 && now < tl.close - 16 && now > awake.current);
+        const breath = breathAt(now, tl, player.round);
+        if (breath) { setCaption(t[breath.phase]); return; }
         setCaption(player.script.findLast((c) => c.at <= now && c.text)?.text ?? t[pose]);
         return;
       }
       if (part === "done") { over = true; end.current(true); return; }
-      // Once the breathing is under way the screen darkens, because eyes are closed. A tap brings it back for a while.
-      setDim(tl.end >= 300 && now > tl.breathe + 25 && now < tl.close && now > awake.current);
+      setBreathing(now > tl.breathe - 1.5 && now < tl.bath - 1);
+      // In the sound bath the screen darkens, because eyes are closed. A tap brings it back for a while.
+      setDim(tl.end >= 300 && now > tl.bath + 12 && now < tl.close && now > awake.current);
       if (part === "arrive") setCaption(now < 4 ? t[pose] : now < tl.pose ? text.greet : text.pose);
       else if (part === "settle") setCaption(now < (tl.lines + tl.breathe) / 2 ? text.meet : text.settle);
       else if (part === "breathe") { const at = breathAt(now, tl, player.round); setCaption(at ? t[at.phase] : t.listen); }
@@ -60,7 +65,12 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
   const toggle = () => { void (paused ? player.resume() : player.pause()); setPaused(!paused); };
   return (
     <main className="session" style={{ background: plan.deep }} onClick={() => { awake.current = player.t + 12; setDim(false); }}>
-      <Scene player={player} mood={mood} pose={pose} />
+      {player.kind === "bath" ? (
+        <div className="stage">
+          <Scene player={player} mood={mood} pose={pose} />
+          {breathing && <div className="over" style={{ background: plan.deep }}><BreathScene player={player} mood={mood} t={t} /></div>}
+        </div>
+      ) : player.kind === "breathing" ? <BreathScene player={player} mood={mood} t={t} /> : <SitScene style={player.kind} player={player} mood={mood} pose={pose} />}
       <p className="caption">{caption}</p>
       <div className="controls">
         <button onClick={toggle}>{paused ? t.resume : t.pause}</button>

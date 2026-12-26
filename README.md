@@ -32,6 +32,7 @@ All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 - **It always finishes.** The whole session is scheduled on the phone at the start. If Sarvam or the internet fails, it carries on with fixed lines.
 - **Code sets the breathing, not AI.** Two minutes of gentle breaths, with no holds. Box breathing (4 · 4 · 4 · 4) is there for those who choose it, with a caution, and is never suggested.
 - **Nature breathes with you.** No bowls play during the breathing. A breeze and the sounds of the place rise on the inhale and fall on the exhale.
+- **Every practice has its own picture.** Box breathing follows a square, gentle breathing opens a flower, and each meditation has its own: drifting air, a light that scans the body, a lotus, or lamps on water.
 - **A card for the day.** Say how you feel at the end, and Sarvam writes one line to suit it, on a picture to save or share.
 - **No medical claims.** Every AI line is checked before it is spoken. A line that fails is replaced.
 - **Help is close by.** If a spoken answer suggests a crisis, no session starts and India's free Tele MANAS line (14416) is shown instead.
