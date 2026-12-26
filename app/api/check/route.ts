@@ -4,7 +4,7 @@ import { readMood, speakBulbul, speakCloned, speechToEnglish, translate, writeLi
 
 export const maxDuration = 60;
 
-/** Tries each Sarvam product once, for the /test page. Cached for ten minutes so it can't drain credits. */
+/** Tries each Sarvam product once, for the /test page. Cached so it can't drain credits. */
 export async function GET(req: Request) {
   const lang = new URL(req.url).searchParams.get("lang");
   if (!isLang(lang)) return Response.json({ error: "bad request" }, { status: 400 });
@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const run = async (product: string, job: () => Promise<{ text?: string; audio?: string }>) => {
     const start = Date.now();
     try { const made = await job(); return { product, ok: true, ...made, took: Date.now() - start }; }
-    catch (e) { return { product, ok: false, took: Date.now() - start, text: (e as Error).message }; }
+    catch (e) { return { product, ok: false, took: Date.now() - start, text: (e as Error).message.replace(" returned 0:", ":") }; }
   };
   const sample = LINES[lang].meet.lift;
   let bulbul = "";
@@ -27,5 +27,8 @@ export async function GET(req: Request) {
     if (!bulbul) throw new Error("Needs the Bulbul sample to listen to");
     return { text: await speechToEnglish(new Blob([Buffer.from(bulbul, "base64")], { type: "audio/mpeg" }), lang) };
   });
-  return Response.json([...first, saaras], { headers: { "Cache-Control": "public, s-maxage=600" } });
+  const rows = [...first, saaras];
+  // Keep a good result for ten minutes, but let a failed one be retried soon.
+  const keep = rows.every((r) => r.ok) ? 600 : 20;
+  return Response.json(rows, { headers: { "Cache-Control": `public, max-age=0, s-maxage=${keep}` } });
 }
