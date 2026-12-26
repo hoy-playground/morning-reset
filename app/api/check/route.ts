@@ -15,10 +15,15 @@ export async function GET(req: Request) {
     catch (e) { return { product, ok: false, took: Date.now() - start, text: (e as Error).message.replace(" returned 0:", ":") }; }
   };
   const sample = LINES[lang].meet.lift;
-  let bulbul = "";
+  let bulbul = "", written: string[] = [];
   const first = await Promise.all([
-    run("Sarvam 105B", async () => ({ text: Object.values(await writeLines("lift", "Sunday", "")).map((l) => l ?? "(rejected)").join(" / ") })),
-    run("Mayura", async () => ({ text: lang === "en" ? "Not needed for English" : await translate("Today, a gentle pace is enough.", lang) })),
+    run("Sarvam 105B", async () => {
+      const lines = Object.values(await writeLines("lift", "Sunday", "I slept late and my head is full"));
+      written = lines.filter((l) => l !== null);
+      const text = lines.map((l) => l ?? "(rejected)").join(" / ");
+      if (written.length < 3) throw new Error(`Some lines were unusable: ${text}`);
+      return { text };
+    }),
     run("Voice cloning", async () => ({ text: sample, audio: await speakCloned(sample, lang) })),
     run("Bulbul (backup voice)", async () => ({ text: sample, audio: (bulbul = await speakBulbul(sample, lang)) })),
     run("Prism", async () => { const m = await readMood("I did not sleep well and I am very tired"); return { text: `Mood: ${m.mood}. Distress: ${m.distress ? "yes" : "no"}` }; }),
@@ -27,7 +32,12 @@ export async function GET(req: Request) {
     if (!bulbul) throw new Error("Needs the Bulbul sample to listen to");
     return { text: await speechToEnglish(new Blob([Buffer.from(bulbul, "base64")], { type: "audio/mpeg" }), lang) };
   });
-  const rows = [...first, saaras];
+  const mayura = await run("Mayura", async () => {
+    if (lang === "en") return { text: "Not needed for English" };
+    const lines = written.length ? written : ["Today, a gentle pace is enough."];
+    return { text: (await Promise.all(lines.map((l) => translate(l, lang)))).join(" / ") };
+  });
+  const rows = [first[0], mayura, ...first.slice(1), saaras];
   // Keep a good result for ten minutes, but let a failed one be retried soon.
   const keep = rows.every((r) => r.ok) ? 600 : 20;
   return Response.json(rows, { headers: { "Cache-Control": `public, max-age=0, s-maxage=${keep}` } });

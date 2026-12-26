@@ -24,7 +24,7 @@ test("parts follow each other in order, in full and quick sessions", () => {
   }
 });
 test("the word check stops medical claims, long lines and markup", () => {
-  for (const bad of ["This will heal you.", "A treatment for anxiety.", "Hold your breath now.", "<b>Hi</b>", "", "word ".repeat(19), null]) assert.equal(lineIsSafe(bad), false, String(bad));
+  for (const bad of ["This will heal you.", "A treatment for anxiety.", "Hold your breath now.", "Gently acknowledge how they woke up, using their own words if given.", "Help them relax one part of the body where they sit or lie.", "One kind sentence to carry into this day, starting with 'Today'.", "<b>Hi</b>", "", "word ".repeat(19), null]) assert.equal(lineIsSafe(bad), false, String(bad));
   assert.equal(lineIsSafe("Today, let one small thing be enough."), true);
 });
 test("our own English lines pass the same check", () => {
