@@ -22,10 +22,10 @@ const SCRIPT: Record<Lang, RegExp> = { kn: /[\u0C80-\u0CFF]/, hi: /[\u0900-\u097
 const TODAY: Record<Lang, RegExp> = { kn: /ಇವತ್ತು|ಇಂದು|ಈ ದಿನ/, hi: /आज/, te: /ఈ ?రోజు|ఇవాళ|నేడు/, en: /\bToday\b/ };
 
 /** True if a line is short and wholly in the script of its language. */
-export function lineFits(line: unknown, lang: Lang, maxWords = 14): line is string {
+export function lineFits(line: unknown, lang: Lang, maxWords = 14, maxLetters = 130): line is string {
   if (typeof line !== "string") return false;
   const text = line.trim();
-  return text.length <= 130 && SCRIPT[lang].test(text) && text.split(/\s+/).length <= maxWords &&
+  return text.length <= maxLetters && SCRIPT[lang].test(text) && text.split(/\s+/).length <= maxWords &&
     (lang === "en" || !/[A-Za-z]/.test(text)) && !/[<>{}[\]#*?]/.test(text);
 }
 export const namesToday = (line: string, lang: Lang) => TODAY[lang].test(line);

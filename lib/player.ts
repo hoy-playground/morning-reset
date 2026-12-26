@@ -1,7 +1,8 @@
 // Plays one session on a single Web Audio clock. Everything the session needs is scheduled up front,
 // so it finishes by itself if the network drops. New lines replace the fixed ones when they arrive.
 import { PAN, PLAN, SINGLE, phases, strikesFor, timeline, type Breath, type Lang, type Mood, type Phase, type Pose, type Strike, type Timeline } from "./config.ts";
-import { LINES } from "./lines.ts";
+import { LINES, fixedLine } from "./lines.ts";
+import { asTimeline, sitting, sittingStrikes, stageOf, type Style } from "./meditation.ts";
 
 type Sound = "low" | "mid" | "high" | "rim" | "close";
 const RECORDED: readonly Sound[] = ["low", "mid", "high", "close"]; // no rim recording yet
@@ -31,11 +32,13 @@ export class Player {
   private room: ConvolverNode;
   private sounds: Partial<Record<Sound, AudioBuffer>> = {};
   private loading: Promise<void>;
-  private slots: Partial<Record<Slot, Clip>> = {};
+  private slots: Record<string, Clip> = {};
   private started = 0;
   private closed = false;
   tl: Timeline = timeline("ease");
   round: [Phase, number][] = phases("ease", "gentle");
+  /** For a meditation: what to show, and from when. Empty in a Morning Reset. */
+  script: { at: number; text: string }[] = [];
   /** Every bowl strike in this session, for the picture. */
   strikes: Strike[] = [];
   text: Record<Slot | "greet" | "pose", string> = { greet: "", pose: "", meet: "", settle: "", intention: "" };
@@ -73,9 +76,10 @@ export class Player {
     try { if (session) session.type = type; } catch { /* not supported */ }
   }
 
-  private async fetchClip(url: string): Promise<AudioBuffer | null> {
+  private async fetchClip(url: string, send?: object): Promise<AudioBuffer | null> {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      const post = send && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(send) };
+      const res = await fetch(url, { ...post, signal: AbortSignal.timeout(20_000) });
       if (!res.ok || !(res.headers.get("content-type") ?? "").startsWith("audio")) return null;
       return await this.ctx.decodeAudioData(await res.arrayBuffer());
     } catch { return null; }
@@ -101,7 +105,7 @@ export class Player {
     return { source, gain };
   }
 
-  private say(slot: Slot, buffer: AudioBuffer, at: number) {
+  private say(slot: string, buffer: AudioBuffer, at: number) {
     const old = this.slots[slot];
     if (old) try { old.source.stop(); } catch { /* already over */ }
     this.slots[slot] = this.play(buffer, at, 1, this.out);
@@ -148,13 +152,13 @@ export class Player {
       breath.connect(level).connect(this.out);
       level.gain.setValueAtTime(0, now);
       level.gain.setTargetAtTime(1.15, now, 3);
-      if (this.t < tl.bath) level.gain.setTargetAtTime(0.5, s + tl.bath, 2);
-      if (this.t < tl.intention) level.gain.setTargetAtTime(0.9, s + tl.intention, 2);
+      if (tl.rounds && this.t < tl.bath) level.gain.setTargetAtTime(0.5, s + tl.bath, 2);
+      if (tl.rounds && this.t < tl.intention) level.gain.setTargetAtTime(0.9, s + tl.intention, 2);
       level.gain.setTargetAtTime(0, s + tl.end - 7, 2);
-      swell(breath.gain, 1, 0.65, 1.45);
+      if (tl.rounds) swell(breath.gain, 1, 0.65, 1.45);
       loop(place, breath);
     }
-    if (breeze && this.t < tl.breathe) {
+    if (breeze && tl.rounds && this.t < tl.breathe) {
       const air = this.ctx.createGain(), tone = this.ctx.createBiquadFilter();
       tone.type = "lowpass";
       air.connect(tone).connect(this.out);
@@ -258,6 +262,56 @@ export class Player {
         this.say(slot, buffer, place(slot));
       }));
     });
+  }
+
+  /** A guided meditation: nature throughout, a bowl to begin and end, and long silences between the guide's words. */
+  async meditate(style: Style, minutes: number, mood: Mood, pose: Pose, lang: Lang, said: string, quick: boolean, roman: Record<string, string> | null = null) {
+    const plan = sitting(minutes, quick), tl = (this.tl = asTimeline(plan)), n = plan.steps.length;
+    this.round = [];
+    this.strikes = sittingStrikes(mood, plan);
+    const words = (key: string) => roman?.[key] ?? fixedLine(lang, key) ?? "";
+    // Each stage has one fixed line. A step without one stays silent unless a new line arrives.
+    const steps = plan.steps.map((at, i) => {
+      const stage = stageOf(i, n), first = i === 0 || stageOf(i - 1, n) !== stage;
+      return { at, name: `step${i}`, key: first ? `sit-${style}-${stage}` : null, new: false };
+    });
+    const fixed = [{ at: 4, key: `greet-${mood}` }, { at: tl.pose, key: `pose-${pose}` }, { at: plan.back, key: "back" }];
+    this.script = [...fixed.map(({ at, key }) => ({ at, text: words(key) })), ...steps.map(({ at, key }) => ({ at, text: key ? words(key) : "" }))].sort((a, b) => a.at - b.at);
+
+    const written = fetch("/api/meditate", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ style, minutes, mood, lang, said, quick, roman: !!roman, day: new Date().getDay() }), signal: AbortSignal.timeout(45_000),
+    }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const clips = new Map([...fixed.map((f) => f.key), ...steps.flatMap((s) => s.key ?? [])].map((key) => [key, this.fetchClip(`/api/voice?lang=${lang}&line=${key}`)]));
+
+    await this.loading;
+    if (this.closed) return;
+    const s = this.sounds as Record<Sound, AudioBuffer>;
+    this.started = this.ctx.currentTime + 0.15;
+    void this.nature(mood, tl, []);
+    this.play(s[PLAN[mood].opening], 0, 0.9, this.seat(PAN[SINGLE[PLAN[mood].opening]]).node);
+    this.play(s.close, plan.close, 0.8, this.bowls);
+    for (const { at, key } of fixed) void clips.get(key)!.then((b) => { if (b && !this.closed && this.t < at + 2) this.play(b, at, 1, this.out); });
+    for (const step of steps) if (step.key) void clips.get(step.key)!.then((b) => { if (b && !this.closed && !step.new && this.t < step.at + 1) this.say(step.name, b, step.at); });
+
+    const fresh = (await written)?.steps as ({ text: string; shown: string; until: number; pass: string } | null)[] | undefined;
+    if (!fresh) return;
+    // Voices are fetched in order, three at a time, so the first steps are ready first.
+    let next = 0;
+    const worker = async () => {
+      while (next < n && !this.closed) {
+        const i = next++, step = steps[i], line = fresh[i];
+        if (!line || this.t > step.at - 1) continue;
+        const b = await this.fetchClip("/api/say", { text: line.text, lang, until: line.until, pass: line.pass });
+        const room = (plan.steps[i + 1] ?? plan.back) - step.at;
+        if (!b || this.closed || b.duration > room - 1 || this.t > step.at - 0.3) continue;
+        step.new = true;
+        this.say(step.name, b, step.at);
+        const cue = this.script.find((c) => c.at === step.at);
+        if (cue) cue.text = line.shown;
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
   }
 
   /** One bowl, so people can check their volume before they begin. */

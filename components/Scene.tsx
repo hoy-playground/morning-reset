@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { PLAN, breathAt, type Mood, type Pose } from "../lib/config.ts";
 import type { Player } from "../lib/player.ts";
+import { Bowl, Brass } from "./Bowl.tsx";
 import { Figure } from "./Figure.tsx";
 import { Place } from "./Place.tsx";
 
@@ -15,18 +16,6 @@ const SPARKS = [[60, 250, 0], [110, 180, 5], [158, 120, 9], [232, 150, 3], [276,
 
 const smooth = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-
-function Bowl({ width: w }: { width: number }) {
-  const h = w * 0.5, rim = w * 0.12;
-  return (
-    <g>
-      <ellipse cx="0" cy="3" rx={w * 0.4} ry={w * 0.09} fill="#7A3B2A" />
-      <path d={`M${-w / 2} ${-h}C${-w / 2} ${-h * 0.2} ${-w * 0.32} 0 0 0C${w * 0.32} 0 ${w / 2} ${-h * 0.2} ${w / 2} ${-h}Z`} fill="url(#brass)" />
-      <path d={`M${-w * 0.42} ${-h * 0.55}C${-w * 0.2} ${-h * 0.42} ${w * 0.2} ${-h * 0.42} ${w * 0.42} ${-h * 0.55}`} fill="none" stroke="#6E4A1F" strokeOpacity=".55" strokeWidth="1.5" />
-      <ellipse cx="0" cy={-h} rx={w / 2} ry={rim} fill="#4A3216" stroke="#F0CC85" strokeWidth="2" />
-    </g>
-  );
-}
 
 export function Scene({ player, mood, pose }: { player: Player; mood: Mood; pose: Pose }) {
   const root = useRef<SVGSVGElement>(null);
@@ -96,9 +85,7 @@ export function Scene({ player, mood, pose }: { player: Player; mood: Mood; pose
   return (
     <svg ref={root} className="scene" viewBox="0 0 390 560" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <defs>
-        <linearGradient id="brass" x1="0" x2="1">
-          <stop offset="0" stopColor="#7A5526" /><stop offset=".3" stopColor="#D9A650" /><stop offset=".48" stopColor="#F2CF8A" /><stop offset=".7" stopColor="#B9813A" /><stop offset="1" stopColor="#6B4820" />
-        </linearGradient>
+        <Brass />
         <radialGradient id="dawn"><stop offset="0" stopColor="#F0C27A" stopOpacity=".75" /><stop offset=".45" stopColor="#D98F55" stopOpacity=".32" /><stop offset="1" stopColor="#D98F55" stopOpacity="0" /></radialGradient>
         <radialGradient id="aura"><stop offset="0" stopColor="#F6E3B4" stopOpacity=".7" /><stop offset=".55" stopColor={plan.color} stopOpacity=".6" /><stop offset="1" stopColor={plan.color} stopOpacity="0" /></radialGradient>
         <radialGradient id="ring"><stop offset="0" stopColor="#FFE3A3" stopOpacity=".95" /><stop offset="1" stopColor="#FFE3A3" stopOpacity="0" /></radialGradient>

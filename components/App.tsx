@@ -4,16 +4,17 @@ import { BREATHS, FEELINGS, LANGS, LANG_ENGLISH, LANG_NAME, MOODS, PLAN, streak,
 import { COPY, type Copy } from "../lib/copy.ts";
 import { byRule } from "../lib/letters.ts";
 import { allFixed } from "../lib/lines.ts";
+import { LONGEST, SHORTEST, STYLES, SUGGEST, minutesFor, sitsToGo, type Style } from "../lib/meditation.ts";
 import { Player } from "../lib/player.ts";
 import { Recorder } from "../lib/recorder.ts";
 import { consentNow, load, save, today, type Saved } from "../lib/store.ts";
-import { Air, Backdrop, View } from "./Air.tsx";
+import { Air, Backdrop, SoundArt, StyleArt, View, Welcome } from "./Air.tsx";
 import { Card } from "./Card.tsx";
 import { Session } from "./Session.tsx";
 import { Figure } from "./Figure.tsx";
 import { Notice } from "./Notice.tsx";
 
-type Screen = "welcome" | "home" | "voice" | "listen" | "pose" | "session" | "end" | "card" | "help" | "safety" | "notice";
+type Screen = "welcome" | "home" | "voice" | "listen" | "choose" | "pose" | "session" | "end" | "card" | "help" | "safety" | "notice";
 
 const Mic = ({ size = 22 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -39,6 +40,7 @@ export function App() {
   const said = useRef("");
   const [after, setAfter] = useState<Feeling | null>(null);
   const [breath, setBreath] = useState<Breath>("gentle");
+  const [style, setStyle] = useState<Style | null>(null); // null means Morning Reset
   const [followed, setFollowed] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -66,23 +68,30 @@ export function App() {
   const spell = <T extends Record<string, string>>(x: T) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, byRule(v, lang)])) as T;
   const t: Copy = roman ? spell(COPY[lang]) : COPY[lang];
 
+  // Meditation grows with practice. ?minutes=10 in the address previews a longer one.
+  const asked = Number(new URLSearchParams(location.search).get("minutes"));
+  const minutes = asked >= SHORTEST && asked <= LONGEST ? Math.round(asked) : minutesFor(saved.sits);
+
   const quiet = () => { recorder.current?.cancel(); recorder.current = null; player.current?.stop(); player.current = null; };
   const go = (next: Screen) => () => { quiet(); setBusy(false); setMessage(""); setScreen(next); };
 
-  /** The mood is known; now ask how the person would like to rest. */
-  const choose = (next: Mood, feltLow: boolean, words = "") => {
+  /** The mood is known; now offer the sound bath or a meditation. "Just start" skips the question. */
+  const choose = (next: Mood, feltLow: boolean, words = "", ask = true) => {
+    setStyle(null);
     setFollowed(!!words);
     player.current ??= new Player(); // starts loading the bowls straight away
     player.current.mode("playback");
     said.current = words;
-    setMood(next); setLow(feltLow); setAfter(null); setBreath("gentle"); setMessage(""); setScreen("pose");
+    setMood(next); setLow(feltLow); setAfter(null); setBreath("gentle"); setMessage(""); setScreen(ask ? "choose" : "pose");
   };
   const begin = (how: Pose) => {
     const p = player.current ?? new Player();
     player.current = p;
     void p.resume();
     setPose(how); setScreen("session");
-    void p.start(mood, how, breath, lang, said.current, new URLSearchParams(location.search).has("quick"), roman ? spell(allFixed(lang)) : null);
+    const quick = new URLSearchParams(location.search).has("quick"), letters = roman ? spell(allFixed(lang)) : null;
+    if (style) void p.meditate(style, minutes, mood, how, lang, said.current, quick, letters);
+    else void p.start(mood, how, breath, lang, said.current, quick, letters);
   };
 
   const listen = async () => {
@@ -112,7 +121,7 @@ export function App() {
 
   const finish = (whole: boolean) => {
     player.current?.stop(); player.current = null;
-    if (whole && !saved.days.includes(today())) update({ days: [...saved.days, today()].slice(-400) });
+    if (whole) update({ sits: saved.sits + (style ? 1 : 0), days: saved.days.includes(today()) ? saved.days : [...saved.days, today()].slice(-400) });
     setScreen("end");
   };
 
@@ -136,6 +145,7 @@ export function App() {
     <main className="page">
       <Air />
       {languages}{script}{brand}
+      <Welcome />
       <h1 className="h-first">{t.first}</h1>
       <div className="points"><p><b>{t.s4}</b></p><p>{t.s1}</p><p>{t.s2}</p><p>{t.s3}</p><p>{t.data}</p></div>
       <button className="link left" onClick={openNotice}>{t.full}</button>
@@ -158,7 +168,7 @@ export function App() {
         {MOODS.map((m) => <button key={m} style={{ "--deep": PLAN[m].deep } as React.CSSProperties} onClick={() => choose(m, m === "ease")}><View mood={m} /><span>{t[m]}</span></button>)}
       </div>
       <button className="outline" onClick={() => (saved.voice ? void listen() : setScreen("voice"))}><Mic /><span>{t.say}</span></button>
-      <button className="link" onClick={() => choose("ease", false)}>{t.just}</button>
+      <button className="link" onClick={() => choose("ease", false, "", false)}>{t.just}</button>
       <div className="foot centre"><button className="quiet" onClick={go("safety")}>{t.before}</button>{talk}</div>
     </main>
   );
@@ -187,22 +197,48 @@ export function App() {
     </main>
   );
 
+  if (screen === "choose") {
+    const names: Record<Style, string> = { breath: t.sBreath, body: t.sBody, kindness: t.sKindness, gratitude: t.sGratitude };
+    const length = (n: number) => t.mins.replace("{n}", String(n)), left = sitsToGo(saved.sits);
+    const pick = (s: Style | null) => () => { setStyle(s); setScreen("pose"); };
+    return (
+      <main className="page night">
+        <Backdrop mood={mood} />
+        {back()}
+        {followed && languages}
+        <h1 className="h-inner">{t.choose}</h1>
+        <button className="offer" onClick={pick(null)}>
+          <SoundArt />
+          <span><b>{t.resetName}</b><small>{length(5)}</small></span>
+        </button>
+        <section className="offer sit">
+          <h2>{t.sitName}</h2>
+          <p>{length(minutes)}{left > 0 && <small>{t.grow.replace("{n}", String(left)).replace("{m}", String(minutesFor(saved.sits) + 1))}</small>}</p>
+          <div className="path" aria-hidden="true">{Array.from({ length: LONGEST - SHORTEST + 1 }, (_, i) => <i key={i} className={i + SHORTEST <= minutes ? "on" : ""} />)}</div>
+          <div className="styles">
+            {STYLES.map((s) => <button key={s} className={`style-${s}`} onClick={pick(s)}><StyleArt style={s} /><b>{names[s]}</b>{SUGGEST[mood] === s && <small>{t.suggested}</small>}</button>)}
+          </div>
+          <p className="soft">{t.ease2}</p>
+        </section>
+      </main>
+    );
+  }
+
   if (screen === "pose") return (
     <main className="page night">
       <Backdrop mood={mood} />
-      {back()}
-      {followed && languages}
+      <button className="back" onClick={() => setScreen("choose")}>{t.back}</button>
       <h1 className="h-inner">{t.poseTitle}</h1>
       <p className="ask">{t.poseBody}</p>
       <p className="phones"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 15v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="2" /><rect x="17" y="14" width="4" height="6" rx="2" /></svg><span>{t.phones} <button onClick={() => void player.current?.test()}>{t.test}</button></span></p>
-      <div className="breaths">
+      {!style && <div className="breaths">
         {BREATHS.map((b) => (
           <button key={b} aria-pressed={b === breath} onClick={() => setBreath(b)}>
             <b>{t[b]}</b><small>{b === "box" ? "4 · 4 · 4 · 4" : `${PLAN[mood].inhale} · ${PLAN[mood].exhale}  ${t.suggested}`}</small>
           </button>
         ))}
-      </div>
-      {breath === "box" && <p className="caution" role="status">{t.boxNote}</p>}
+      </div>}
+      {!style && breath === "box" && <p className="caution" role="status">{t.boxNote}</p>}
       <div className="poses" style={{ "--deep": PLAN[mood].deep } as React.CSSProperties}>
         {(["sit", "lie"] as const).map((how) => (
           <button key={how} onClick={() => begin(how)}>
@@ -230,7 +266,7 @@ export function App() {
         <h1 className="h-end">{t.now}</h1>
         <div className="answers">
           {FEELINGS.map((a) => (
-            <button key={a} aria-pressed={after === a} onClick={() => { setAfter(a); setScreen("card"); update({ after: [...saved.after.filter((x) => x.day !== today()), { day: today(), answer: a }].slice(-60) }); }}>{t[a]}</button>
+            <button key={a} className={`feel-${a}`} aria-pressed={after === a} onClick={() => { setAfter(a); setScreen("card"); update({ after: [...saved.after.filter((x) => x.day !== today()), { day: today(), answer: a }].slice(-60) }); }}>{t[a]}</button>
           ))}
         </div>
         {offer && <button className="solid clay" onClick={go("help")}>{t.talk}</button>}

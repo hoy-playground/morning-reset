@@ -5,7 +5,7 @@ export function Notice({ back, onBack }: { back: string; onBack: () => void }) {
       <button className="back" onClick={onBack}>{back}</button>
       <h1 className="h-inner">Disclaimer and privacy notice</h1>
       <h2>What this app is</h2>
-      <p>Morning Reset is run by Align Wellness. It offers guided breathing and singing-bowl sound for relaxation. It is not medical or mental health care, and results are not promised.</p>
+      <p>Morning Reset is run by Align Wellness. It offers guided breathing, meditation and singing-bowl sound for relaxation. It is not medical or mental health care, and results are not promised.</p>
       <h2>Before you use it</h2>
       <p>You must be 18 or older. Sit or lie down, and never use it while driving. Breathe normally and stop if you feel dizzy or unwell. Ask your doctor first if you are pregnant, have a heart, lung or seizure condition, or are sensitive to sound. Box breathing includes short breath holds, so it plays only if you choose it. Do not use it if you are pregnant or have a heart, lung, blood pressure or seizure condition.</p>
       <h2>What we use, and why</h2>

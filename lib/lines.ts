@@ -1,3 +1,4 @@
+import { BACK, SCRIPTS, STYLES } from "./meditation.ts";
 import type { Feeling, Lang, Mood, Pose } from "./config.ts";
 
 // Fixed lines the guide can always speak, even if every live call fails.
@@ -145,6 +146,9 @@ export const LINES: Record<Lang, Lines> = {
 export function fixedLine(lang: Lang, key: string): string | null {
   const l = LINES[lang];
   if (key === "in" || key === "out" || key === "hold" || key === "settle") return l[key];
+  if (key === "back") return BACK[lang];
+  const step = /^sit-([a-z]+)-([0-5])$/.exec(key), style = STYLES.find((x) => x === step?.[1]);
+  if (step) return style ? SCRIPTS[lang][style][Number(step[2])] : null;
   const [kind, mood] = key.split("-");
   if (kind === "pose") return mood === "sit" || mood === "lie" ? l.pose[mood] : null;
   if ((kind === "greet" || kind === "meet" || kind === "intention") && Object.hasOwn(l[kind], mood)) return l[kind][mood as Mood];
@@ -154,6 +158,8 @@ export function fixedLine(lang: Lang, key: string): string | null {
 /** Every fixed line of a language by its key, the same keys `fixedLine` takes. */
 export function allFixed(lang: Lang): Record<string, string> {
   const l = LINES[lang], out: Record<string, string> = { settle: l.settle, in: l.in, hold: l.hold, out: l.out, "pose-sit": l.pose.sit, "pose-lie": l.pose.lie };
+  out.back = BACK[lang];
+  for (const style of STYLES) SCRIPTS[lang][style].forEach((text, i) => { out[`sit-${style}-${i}`] = text; });
   for (const kind of ["greet", "meet", "intention"] as const) for (const [mood, text] of Object.entries(l[kind])) out[`${kind}-${mood}`] = text;
   return out;
 }

@@ -1,6 +1,6 @@
 import { isLang } from "../../../lib/config.ts";
 import { LINES } from "../../../lib/lines.ts";
-import { identify, readMood, romanise, speakBulbul, speakCloned, transcribe, transliterate, writeCard, writeLines, type Written } from "../../../lib/sarvam.ts";
+import { identify, readMood, romanise, speakBulbul, speakCloned, transcribe, transliterate, writeCard, writeLines, writeMeditation, type Written } from "../../../lib/sarvam.ts";
 
 export const maxDuration = 60;
 
@@ -25,6 +25,11 @@ export async function GET(req: Request) {
     run("Sarvam 105B (card)", async () => {
       const cards = await Promise.all((["fresh", "heavy"] as const).map((f) => writeCard(f, "settle", "Sunday", lang)));
       return { text: cards.map((c) => c ?? "(fixed line used)").join(" / ") };
+    }),
+    run("Sarvam 105B (meditation)", async () => {
+      const steps = await writeMeditation("kindness", "lift", "Sunday", "", 7, lang);
+      if (steps.filter(Boolean).length < 4) throw new Error(`Too few usable steps: ${steps.join(" / ")}`);
+      return { text: steps.map((s) => s ?? "(fixed line or silence)").join(" / ") };
     }),
     run("Voice cloning", async () => ({ text: sample, audio: await speakCloned(sample, lang) })),
     run("Bulbul (backup voice)", async () => ({ text: sample, audio: (bulbul = await speakBulbul(sample, lang)) })),

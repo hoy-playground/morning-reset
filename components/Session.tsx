@@ -23,6 +23,12 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
     const step = () => {
       if (over) return;
       const now = player.t, tl = player.tl, text = player.text, part = partAt(now, tl);
+      if (player.script.length) {
+        if (now >= tl.end) { over = true; end.current(true); return; }
+        setDim(tl.end >= 180 && now > 45 && now < tl.close - 16 && now > awake.current);
+        setCaption(player.script.findLast((c) => c.at <= now && c.text)?.text ?? t[pose]);
+        return;
+      }
       if (part === "done") { over = true; end.current(true); return; }
       // Once the breathing is under way the screen darkens, because eyes are closed. A tap brings it back for a while.
       setDim(tl.end >= 300 && now > tl.breathe + 25 && now < tl.close && now > awake.current);

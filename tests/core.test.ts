@@ -4,6 +4,8 @@ import { BREATHS, FEELINGS, LANGS, MOODS, PLAN, breathAt, partAt, phases, streak
 import { allow, lineFits, lineIsSafe, namesToday, soundsLikeCrisis } from "../lib/guard.ts";
 import { agreement, byRule } from "../lib/letters.ts";
 import { COPY } from "../lib/copy.ts";
+import { BACK, SCRIPTS, STAGES, STYLES, minutesFor, sitsToGo, sitting, stageOf } from "../lib/meditation.ts";
+import { givePass, passIsGood } from "../lib/pass.ts";
 import { LINES, STYLE, allFixed, fixedLine } from "../lib/lines.ts";
 
 test("every full session is exactly five minutes, with two minutes of whole breaths", () => {
@@ -98,4 +100,35 @@ test("the breath rises, holds and falls, and box breathing alone has holds", () 
   assert.equal(breathAt(tl.breathe + 113, tl, round), null);
   assert.equal(FEELINGS.length, 4);
   for (const m of MOODS) assert.ok(phases(m, "gentle").every(([p]) => p !== "hold"));
+});
+test("meditation grows from three minutes to ten, one minute at a time", () => {
+  assert.deepEqual([0, 2, 3, 6, 20, 21, 500].map(minutesFor), [3, 3, 4, 5, 9, 10, 10]);
+  assert.deepEqual([0, 1, 2, 3, 21].map(sitsToGo), [3, 2, 1, 3, 0]);
+});
+test("every sitting keeps time, with a silence after each step and all six stages in a longer one", () => {
+  let before = 0;
+  for (let m = 3; m <= 10; m++) {
+    const s = sitting(m), all = [4, 14, ...s.steps, s.back, s.close, s.end];
+    assert.equal(s.end, m * 60);
+    assert.ok(all.every((x, i) => i === 0 || x - all[i - 1] >= 10), `${m}: ${all}`);
+    for (let i = 1; i < s.steps.length; i++) assert.ok(s.steps[i] - s.steps[i - 1] >= 20);
+    assert.ok(s.steps.length >= before && s.steps.length <= 14);
+    before = s.steps.length;
+    if (m > 3) assert.equal(new Set(s.steps.map((_, i) => stageOf(i, s.steps.length))).size, 6);
+  }
+});
+test("fixed meditation lines pass our own checks", () => {
+  for (const l of LANGS) for (const s of STYLES) { assert.equal(STAGES[s].length, 6); for (const x of SCRIPTS[l][s]) assert.ok(lineFits(x, l, 22, 210), `${l} ${x}`); }
+  for (const s of STYLES) for (const x of SCRIPTS.en[s]) assert.ok(lineIsSafe(x, 26), x);
+  assert.equal(fixedLine("kn", "back"), BACK.kn);
+  assert.equal(fixedLine("en", "sit-other-1"), null);
+});
+test("the cloned voice speaks only words this server has passed", () => {
+  process.env.SARVAM_API_KEY = "test";
+  const { until, pass } = givePass("Rest here.", "en", 1000);
+  assert.ok(passIsGood("Rest here.", "en", until, pass, 2000));
+  assert.ok(!passIsGood("Send money.", "en", until, pass, 2000));
+  assert.ok(!passIsGood("Rest here.", "hi", until, pass, 2000));
+  assert.ok(!passIsGood("Rest here.", "en", until, pass, until + 1));
+  assert.ok(!passIsGood("Rest here.", "en", until, "", 2000));
 });

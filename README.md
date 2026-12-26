@@ -8,7 +8,7 @@ You tap how you woke up, or say it in your own words. The app then guides your b
 
 | Product | Job in the app | Code |
 | --- | --- | --- |
-| Sarvam 105B | Writes three drafts of the guide's lines each morning, directly in the person's language, to suit the mood and their own words. Writes the card's line to suit how they feel afterwards | `writeLines`, `writeCard` |
+| Sarvam 105B | Writes three drafts of the guide's lines each morning, directly in the person's language, to suit the mood and their own words. Writes whole guided meditations, and the card's line to suit how they feel afterwards | `writeLines`, `writeMeditation`, `writeCard` |
 | Mayura | Turns every draft line back into English, so one word check protects all four languages | `toEnglish` |
 | Prism | Chooses the session and notices if someone may need help. Also judges how natural and kind each line sounds, so only the best is spoken | `readMood`, `rate` |
 | Instant Voice Cloning | Speaks every line in the practitioner's own voice, in all four languages | `speakCloned` |
@@ -23,6 +23,8 @@ All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 
 - **Sit or lie down.** People choose how to rest, and the guide settles them into that position.
 - **A sound bath you can see.** Seven bowls surround a resting figure. Each one glows and ripples when it is struck, timed to the real recordings.
+- **Guided meditation that grows with you.** Breath awareness, body scan, loving-kindness or gratitude. It starts at 3 minutes and adds one after every three finished sittings, up to 10. Sarvam writes the whole script fresh each time. Add `?minutes=10` to the address to preview a long one.
+- **A protected voice.** The guide is a real person's cloned voice, so the server speaks only words it has just written and checked.
 - **Four places.** Each mood has its own: a river at dusk, a forest at first light, a courtyard and a lamp-lit room, with real nature sound.
 - **Sound around you.** With headphones, each bowl rings from where it sits in the picture.
 - **Made for closed eyes.** The screen darkens once the breathing is under way. A tap brings it back.
