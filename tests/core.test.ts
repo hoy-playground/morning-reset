@@ -117,6 +117,13 @@ test("every sitting keeps time, with a silence after each step and all six stage
     if (m > 3) assert.equal(new Set(s.steps.map((_, i) => stageOf(i, s.steps.length))).size, 6);
   }
 });
+test("the guide never speaks in the familiar form", () => {
+  for (const x of ["ನಿನ್ನ ಹೃದಯದ ಹತ್ತಿರ ಒಂದು ಭಾವನೆ ಇರಲಿ.", "ಪ್ರೀತಿಪಾತ್ರರಿಗೆ ಒಳ್ಳೆಯದನ್ನು ಬಯಸು.", "ಸುಮ್ಮನೆ ವಿಶ್ರಮಿಸು."]) assert.equal(lineFits(x, "kn"), false, x);
+  assert.equal(lineFits("तुम आराम से रहो।", "hi"), false);
+  assert.equal(lineFits("నీ గుండెను గమనించు.", "te"), false);
+  for (const x of ["ಹಗುರವಾಗಲಿ ಮನಸ್ಸು.", "ಉಸಿರನ್ನು ಗಮನಿಸಿ."]) assert.equal(lineFits(x, "kn"), true, x);
+  for (const l of LANGS) for (const x of Object.values(allFixed(l))) assert.ok(lineFits(x, l, 24, 210), `${l} ${x}`);
+});
 test("fixed meditation lines pass our own checks", () => {
   for (const l of LANGS) for (const s of STYLES) { assert.equal(STAGES[s].length, 6); for (const x of SCRIPTS[l][s]) assert.ok(lineFits(x, l, 22, 210), `${l} ${x}`); }
   for (const s of STYLES) for (const x of SCRIPTS.en[s]) assert.ok(lineIsSafe(x, 26), x);

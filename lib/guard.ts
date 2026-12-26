@@ -21,11 +21,19 @@ export function lineIsSafe(line: unknown, maxWords = 18): line is string {
 const SCRIPT: Record<Lang, RegExp> = { kn: /[\u0C80-\u0CFF]/, hi: /[\u0900-\u097F]/, te: /[\u0C00-\u0C7F]/, en: /[A-Za-z]/ };
 const TODAY: Record<Lang, RegExp> = { kn: /ಇವತ್ತು|ಇಂದು|ಈ ದಿನ/, hi: /आज/, te: /ఈ ?రోజు|ఇవాళ|నేడు/, en: /\bToday\b/ };
 
-/** True if a line is short and wholly in the script of its language. */
+// The guide always speaks respectfully: ನೀವು, आप and మీరు, never the familiar forms.
+const FAMILIAR: Partial<Record<Lang, RegExp>> = {
+  kn: /(^|\s)(ನೀನು|ನೀನೇ|ನಿನ್ನ(?!ೆ)|ನಿನಗ)|(^|\s)(?!ಮನಸ್ಸು)\S*(ಸು|ಳ್ಳು|ಳು|ಡು|ಇರು|ರು ಹಾಗೆ)(?=[.!])/,
+  hi: /(^|\s)(तू|तुम|तुझ|तेर|तुम्ह)|(करो|रखो|छोड़ो|दो|लो|देखो|रहो|आओ|सोचो)(?=[।.!])/,
+  te: /(^|\s)(నువ్వు|నీవు|నీ|నీకు|నిన్ను|నీలో)(?=\s|$)|(చెయ్యి|ఉండు|గమనించు|తలచుకో|వదిలెయ్)(?=[.!])/,
+};
+
+/** True if a line is short, respectful and wholly in the script of its language. */
 export function lineFits(line: unknown, lang: Lang, maxWords = 14, maxLetters = 130): line is string {
   if (typeof line !== "string") return false;
   const text = line.trim();
   return text.length <= maxLetters && SCRIPT[lang].test(text) && text.split(/\s+/).length <= maxWords &&
+    !FAMILIAR[lang]?.test(text) &&
     (lang === "en" || !/[A-Za-z]/.test(text)) && !/[<>{}[\]#*?]/.test(text);
 }
 export const namesToday = (line: string, lang: Lang) => TODAY[lang].test(line);
