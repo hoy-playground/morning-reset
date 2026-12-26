@@ -93,25 +93,9 @@ Build one excellent session, not a library.
 | Any Sarvam call fails, or lines are not ready by 0:40 | Use the pre-made lines for the chosen mood |
 | Network drops mid-session | Continue from audio already on the phone |
 
-## Sound library to record
+## Sound library
 
-The app uses these 14 original recordings.
-
-| Clips | Count | Length | Used for |
-| --- | --- | --- | --- |
-| Low bowl, single strike, full decay | 3 | 45–60 s | Settle, ease |
-| Mid bowl, single strike, full decay | 3 | 30–45 s | All moods |
-| High bowl or chime, single strike | 3 | 15–30 s | Lift, focus |
-| Bowl played continuously around the rim | 2 | 90 s | Sound bath base layer |
-| Soft gong swell | 1 | 60 s | Peak of the sound bath |
-| Short soft chime | 1 | 5 s | Start of each breath |
-| Closing chime | 1 | 15 s | End |
-
-- Record in a quiet room with fans off, in 48 kHz WAV, and leave 3 seconds of silence before each strike.
-- Leave headroom: peaks around -6 dB, with no clipping on the strike.
-- Let every note fade fully. A cut-off decay is the most noticeable flaw.
-- Play layered pairs together and keep only combinations that sound good to you. The app may use only pairs you approve.
-- Name files by type and number, such as `low-01.wav`. Export compressed copies for the app and keep the WAV originals.
+All sounds come from one recording made by the Align Wellness practitioner. Each mood has its own 75-second stretch of continuous playing for the sound bath, with no speech in it. Four single strikes serve the opening, the breathing and the close.
 
 ## Architecture
 

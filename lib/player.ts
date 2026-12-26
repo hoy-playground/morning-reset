@@ -4,6 +4,7 @@ import { PLAN, timeline, type Lang, type Mood, type Timeline } from "./config.ts
 import { LINES } from "./lines.ts";
 
 type Sound = "low" | "mid" | "high" | "rim" | "close";
+const RECORDED: readonly Sound[] = ["low", "mid", "high", "close"]; // no rim recording yet
 type Clip = { source: AudioBufferSourceNode; gain: GainNode };
 type Slot = "meet" | "settle" | "intention";
 
@@ -47,7 +48,7 @@ export class Player {
     this.bowls = this.ctx.createGain();
     this.bowls.connect(this.out);
     this.loading = Promise.all((Object.keys(TONE) as Sound[]).map(async (name) => {
-      this.sounds[name] = (await this.fetchClip(`/sounds/${name}.mp3`)) ?? placeholder(this.ctx, name);
+      this.sounds[name] = (RECORDED.includes(name) ? await this.fetchClip(`/sounds/${name}.mp3`) : null) ?? placeholder(this.ctx, name);
     })).then(() => undefined);
   }
 
@@ -119,16 +120,25 @@ export class Player {
     const round = plan.inhale + plan.exhale;
     for (let at = tl.breathe + 1; at < tl.bath - 8; at += plan.breatheEvery) this.play(s[plan.opening], at, 0.3, this.bowls);
     for (let i = 0; i < tl.rounds; i++) this.play(s.high, tl.breathe + i * round, 0.1, this.bowls);
-    // Sound bath: the rim tone underneath, repeated with overlaps if the recording is short.
+    // The sound bath is a continuous performance, chosen by mood. A layered version stands by
+    // on its own channel and plays only if the recording doesn't arrive in time.
+    const layers = this.ctx.createGain();
+    layers.connect(this.bowls);
+    void this.fetchClip(`/sounds/bath-${mood}.mp3`).then((b) => {
+      if (!b || this.closed || this.t > tl.bath - 0.5) return;
+      layers.gain.value = 0;
+      this.play(b, tl.bath, 0.9, this.bowls, Math.min(b.duration, tl.bathLength + 1));
+    });
+    // Standby: the rim tone underneath, repeated with overlaps if the recording is short.
     const step = Math.max(6, Math.min(s.rim.duration, 60) - 3);
     for (let at = 0; at < tl.bathLength - 4; at += step) {
       const length = Math.min(s.rim.duration, tl.bathLength - at + 2, step + 3);
-      const clip = this.play(s.rim, tl.bath + at, 0.35, this.bowls, length), when = this.started + tl.bath + at;
+      const clip = this.play(s.rim, tl.bath + at, 0.35, layers, length), when = this.started + tl.bath + at;
       clip.gain.gain.setValueAtTime(0, when);
       clip.gain.gain.linearRampToValueAtTime(0.35, when + 3);
     }
     const squeeze = tl.bathLength / 75;
-    for (const [at, bowl, volume] of plan.bath) this.play(s[bowl], tl.bath + at * squeeze, volume, this.bowls);
+    for (const [at, bowl, volume] of plan.bath) this.play(s[bowl], tl.bath + at * squeeze, volume, layers);
     this.play(s.close, tl.close, 0.8, this.bowls);
     this.duck(3.5, Math.min(13, tl.lines - 1));
     this.duck(tl.lines - 0.5, tl.breathe - 1);

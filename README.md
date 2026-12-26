@@ -45,7 +45,12 @@ You need Node 22.18 or later and a [Sarvam API key](https://indus.sarvam.ai/key-
 
 ## Sounds
 
-Recordings go in `public/sounds` as `low.mp3`, `mid.mp3`, `high.mp3`, `rim.mp3` and `close.mp3`. Any that are missing are replaced by a simple tone.
+Every bowl you hear was played and recorded by the Align Wellness practitioner. They are in `public/sounds`:
+
+- `bath-settle.mp3`, `bath-lift.mp3`, `bath-focus.mp3` and `bath-ease.mp3`: a different stretch of live playing for each mood
+- `low.mp3`, `mid.mp3`, `high.mp3` and `close.mp3`: single strikes for the opening, the breathing and the end
+
+The recordings are not licensed for reuse. If one can't load, a simple tone takes its place.
 
 ## More
 
