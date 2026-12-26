@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { PLAN, partAt, type Mood, type Pose } from "../lib/config.ts";
+import { PLAN, breathAt, partAt, type Mood, type Pose } from "../lib/config.ts";
 import type { Copy } from "../lib/copy.ts";
 import type { Player } from "../lib/player.ts";
 import { Scene } from "./Scene.tsx";
@@ -20,7 +20,6 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
 
   useEffect(() => {
     let over = false;
-    const round = plan.inhale + plan.exhale;
     const step = () => {
       if (over) return;
       const now = player.t, tl = player.tl, text = player.text, part = partAt(now, tl);
@@ -29,7 +28,7 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
       setDim(tl.end >= 300 && now > tl.breathe + 25 && now < tl.close && now > awake.current);
       if (part === "arrive") setCaption(now < 4 ? t[pose] : now < tl.pose ? text.greet : text.pose);
       else if (part === "settle") setCaption(now < (tl.lines + tl.breathe) / 2 ? text.meet : text.settle);
-      else if (part === "breathe") setCaption((now - tl.breathe) % round < plan.inhale ? t.in : t.out);
+      else if (part === "breathe") { const at = breathAt(now, tl, player.round); setCaption(at ? t[at.phase] : t.listen); }
       else if (part === "bath") setCaption(t.listen);
       else setCaption(text.intention);
     };

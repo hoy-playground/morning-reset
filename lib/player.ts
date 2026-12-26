@@ -1,6 +1,6 @@
 // Plays one session on a single Web Audio clock. Everything the session needs is scheduled up front,
 // so it finishes by itself if the network drops. New lines replace the fixed ones when they arrive.
-import { PAN, PLAN, SINGLE, breatheStrikes, strikesFor, timeline, type Lang, type Mood, type Pose, type Strike, type Timeline } from "./config.ts";
+import { PAN, PLAN, SINGLE, phases, strikesFor, timeline, type Breath, type Lang, type Mood, type Phase, type Pose, type Strike, type Timeline } from "./config.ts";
 import { LINES } from "./lines.ts";
 
 type Sound = "low" | "mid" | "high" | "rim" | "close";
@@ -35,6 +35,7 @@ export class Player {
   private started = 0;
   private closed = false;
   tl: Timeline = timeline("ease");
+  round: [Phase, number][] = phases("ease", "gentle");
   /** Every bowl strike in this session, for the picture. */
   strikes: Strike[] = [];
   text: Record<Slot | "greet" | "pose", string> = { greet: "", pose: "", meet: "", settle: "", intention: "" };
@@ -115,22 +116,52 @@ export class Player {
     return { node: p, pan: p.pan };
   }
 
-  /** Real birds, water, wind or fire, looped quietly under the whole session. */
-  private async nature(mood: Mood, tl: Timeline) {
-    const buffer = await this.fetchClip(`/sounds/place-${mood}.mp3`);
-    if (!buffer || this.closed || this.t > tl.close) return;
-    const source = this.ctx.createBufferSource(), gain = this.ctx.createGain(), now = this.ctx.currentTime, s = this.started;
-    source.buffer = buffer;
+  /** Real birds, water, wind or fire under the whole session, and a breeze that breathes with the person. */
+  private async nature(mood: Mood, tl: Timeline, round: [Phase, number][]) {
+    const [place, breeze] = await Promise.all([this.fetchClip(`/sounds/place-${mood}.mp3`), this.fetchClip("/sounds/breeze.mp3")]);
+    if (this.closed || this.t > tl.close) return;
+    const s = this.started, now = this.ctx.currentTime;
     // Each file holds a 40-second loop with a spare second on either side.
-    source.loop = true; source.loopStart = 1; source.loopEnd = 41;
-    source.connect(gain).connect(this.out);
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.setTargetAtTime(1.15, now, 3);
-    if (this.t < tl.bath) gain.gain.setTargetAtTime(0.5, s + tl.bath, 2);
-    if (this.t < tl.intention) gain.gain.setTargetAtTime(0.9, s + tl.intention, 2);
-    gain.gain.setTargetAtTime(0, s + tl.end - 7, 2);
-    source.start(now, 1);
-    source.stop(s + tl.end + 1);
+    const loop = (buffer: AudioBuffer, into: AudioNode) => {
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true; source.loopStart = 1; source.loopEnd = 41;
+      source.connect(into);
+      source.start(now, 1);
+      source.stop(s + tl.end + 1);
+    };
+    /** Rises on the inhale, falls on the exhale and stays put on a hold. */
+    const swell = (param: AudioParam, rest: number, low: number, high: number) => {
+      param.setValueAtTime(rest, 0);
+      param.setValueAtTime(rest, s + tl.breathe - 4);
+      param.linearRampToValueAtTime(low, s + tl.breathe);
+      let at = s + tl.breathe, level = low;
+      for (let r = 0; r < tl.rounds; r++) for (const [phase, seconds] of round) {
+        at += seconds;
+        level = phase === "in" ? high : phase === "out" ? low : level;
+        param.linearRampToValueAtTime(level, at);
+      }
+      param.linearRampToValueAtTime(rest, Math.max(at + 3, s + tl.bath + 3));
+    };
+    if (place) {
+      const level = this.ctx.createGain(), breath = this.ctx.createGain();
+      breath.connect(level).connect(this.out);
+      level.gain.setValueAtTime(0, now);
+      level.gain.setTargetAtTime(1.15, now, 3);
+      if (this.t < tl.bath) level.gain.setTargetAtTime(0.5, s + tl.bath, 2);
+      if (this.t < tl.intention) level.gain.setTargetAtTime(0.9, s + tl.intention, 2);
+      level.gain.setTargetAtTime(0, s + tl.end - 7, 2);
+      swell(breath.gain, 1, 0.65, 1.45);
+      loop(place, breath);
+    }
+    if (breeze && this.t < tl.breathe) {
+      const air = this.ctx.createGain(), tone = this.ctx.createBiquadFilter();
+      tone.type = "lowpass";
+      air.connect(tone).connect(this.out);
+      swell(air.gain, 0, 0.18, 2.1);
+      swell(tone.frequency, 500, 500, 3200);
+      loop(breeze, air);
+    }
   }
 
   /** Quietens the bowls while the guide speaks. */
@@ -140,8 +171,8 @@ export class Player {
     g.setTargetAtTime(1, s + to, 1.2);
   }
 
-  async start(mood: Mood, pose: Pose, lang: Lang, said: string, quick: boolean, roman: Record<string, string> | null = null) {
-    const plan = PLAN[mood], tl = (this.tl = timeline(mood, quick)), lines = LINES[lang];
+  async start(mood: Mood, pose: Pose, breath: Breath, lang: Lang, said: string, quick: boolean, roman: Record<string, string> | null = null) {
+    const plan = PLAN[mood], tl = (this.tl = timeline(mood, breath, quick)), lines = LINES[lang];
     this.strikes = strikesFor(mood, tl);
     const shown = (key: string, text: string) => roman?.[key] ?? text;
     this.text = {
@@ -154,7 +185,9 @@ export class Player {
       body: JSON.stringify({ mood, lang, said, roman: !!roman, day: new Date().getDay() }), signal: AbortSignal.timeout(45_000),
     }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const voice = (line: string) => this.fetchClip(`/api/voice?lang=${lang}&line=${line}`);
-    const greet = voice(`greet-${mood}`), settleIn = voice(`pose-${pose}`), breathIn = voice("in"), breathOut = voice("out");
+    const greet = voice(`greet-${mood}`), settleIn = voice(`pose-${pose}`), round = phases(mood, breath);
+    this.round = round;
+    const cues = Promise.all((["in", "hold", "out"] as const).map(async (phase) => [phase, round.some(([p]) => p === phase) ? await voice(phase) : null] as const));
     const meet = voice(`meet-${mood}`), settle = voice("settle"), intention = voice(`intention-${mood}`);
 
     await this.loading;
@@ -162,12 +195,9 @@ export class Player {
     const s = this.sounds as Record<Sound, AudioBuffer>;
     this.started = this.ctx.currentTime + 0.15;
 
-    void this.nature(mood, tl);
-    const main = this.seat(PAN[SINGLE[plan.opening]]).node, chime = this.seat(PAN[SINGLE.high]).node;
+    void this.nature(mood, tl, round);
+    const main = this.seat(PAN[SINGLE[plan.opening]]).node;
     this.play(s[plan.opening], 0, 0.9, main);
-    const round = plan.inhale + plan.exhale;
-    for (const at of breatheStrikes(mood, tl)) this.play(s[plan.opening], at, 0.3, main);
-    for (let i = 0; i < tl.rounds; i++) this.play(s.high, tl.breathe + i * round, 0.1, chime);
     // The sound bath is a continuous performance, chosen by mood. A layered version stands by
     // on its own channel and plays only if the recording doesn't arrive in time.
     const layers = this.ctx.createGain();
@@ -202,12 +232,15 @@ export class Player {
     const replaced = new Set<Slot>();
     for (const [slot, clip] of [["meet", meet], ["settle", settle], ["intention", intention]] as const)
       void clip.then((b) => { if (b && !this.closed && !replaced.has(slot) && this.t < place(slot) + 1) this.say(slot, b, place(slot)); });
-    void Promise.all([breathIn, breathOut]).then(([i, o]) => {
+    void cues.then((clips) => {
       if (this.closed) return;
-      for (let r = 0; r < Math.min(3, tl.rounds); r++) {
-        const at = tl.breathe + r * round;
-        if (i && this.t < at) this.play(i, at + 0.2, 0.9, this.out);
-        if (o && this.t < at + plan.inhale) this.play(o, at + plan.inhale + 0.1, 0.9, this.out);
+      const spoken = Object.fromEntries(clips);
+      // Gentle breaths need three spoken rounds. Box breathing has more to follow, so its cues stay, growing softer.
+      let at = tl.breathe;
+      for (let r = 0; r < tl.rounds; r++) for (const [phase, seconds] of round) {
+        const clip = spoken[phase], loud = breath === "box" ? Math.max(0.5, 0.9 - r * 0.08) : r < 3 ? 0.9 : 0;
+        if (clip && loud && this.t < at) this.play(clip, at + 0.15, loud, this.out);
+        at += seconds;
       }
     });
     void live.then(async (fresh) => {

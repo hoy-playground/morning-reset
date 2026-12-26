@@ -8,7 +8,7 @@ You tap how you woke up, or say it in your own words. The app then guides your b
 
 | Product | Job in the app | Code |
 | --- | --- | --- |
-| Sarvam 105B | Writes three drafts of the guide's lines each morning, directly in the person's language, to suit the mood and their own words | `writeLines` |
+| Sarvam 105B | Writes three drafts of the guide's lines each morning, directly in the person's language, to suit the mood and their own words. Writes the card's line to suit how they feel afterwards | `writeLines`, `writeCard` |
 | Mayura | Turns every draft line back into English, so one word check protects all four languages | `toEnglish` |
 | Prism | Chooses the session and notices if someone may need help. Also judges how natural and kind each line sounds, so only the best is spoken | `readMood`, `rate` |
 | Instant Voice Cloning | Speaks every line in the practitioner's own voice, in all four languages | `speakCloned` |
@@ -28,7 +28,9 @@ All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 - **Made for closed eyes.** The screen darkens once the breathing is under way. A tap brings it back.
 - **Read it your way.** Kannada, Hindi and Telugu can all be shown in English letters.
 - **It always finishes.** The whole session is scheduled on the phone at the start. If Sarvam or the internet fails, it carries on with fixed lines.
-- **Code sets the breathing, not AI.** Two minutes of gentle breaths, with no holds.
+- **Code sets the breathing, not AI.** Two minutes of gentle breaths, with no holds. Box breathing (4 · 4 · 4 · 4) is there for those who choose it, with a caution, and is never suggested.
+- **Nature breathes with you.** No bowls play during the breathing. A breeze and the sounds of the place rise on the inhale and fall on the exhale.
+- **A card for the day.** Say how you feel at the end, and Sarvam writes one line to suit it, on a picture to save or share.
 - **No medical claims.** Every AI line is checked before it is spoken. A line that fails is replaced.
 - **Help is close by.** If a spoken answer suggests a crisis, no session starts and India's free Tele MANAS line (14416) is shown instead.
 - **Private by design.** No account. Recordings and transcripts are never stored. Voice has its own consent and is optional.
@@ -56,11 +58,11 @@ You need Node 22.18 or later and a [Sarvam API key](https://indus.sarvam.ai/key-
 Every bowl you hear was played and recorded by the Align Wellness practitioner. They are in `public/sounds`:
 
 - `bath-settle.mp3`, `bath-lift.mp3`, `bath-focus.mp3` and `bath-ease.mp3`: a different stretch of live playing for each mood
-- `low.mp3`, `mid.mp3`, `high.mp3` and `close.mp3`: single strikes for the opening, the breathing and the end
+- `low.mp3`, `mid.mp3`, `high.mp3` and `close.mp3`: single strikes for the opening, the sound test and the end
 
 The bowl recordings are not licensed for reuse. If one can't load, a simple tone takes its place.
 
-The nature sounds, `place-*.mp3`, are edited from free recordings: birds by kvgarlic, a stream by gluckose and wind by felix.blume (all CC0, Freesound), and crickets by Lisa Redfern and a fire by ezwa (both public domain, SoundBible). They were collected by the [Blanket](https://github.com/rafaelmardojai/blanket) project.
+The nature sounds, `place-*.mp3` and `breeze.mp3`, are edited from free recordings: birds by kvgarlic, a stream by gluckose and wind by felix.blume (all CC0, Freesound), and crickets by Lisa Redfern and a fire by ezwa (both public domain, SoundBible). They were collected by the [Blanket](https://github.com/rafaelmardojai/blanket) project.
 
 ## More
 

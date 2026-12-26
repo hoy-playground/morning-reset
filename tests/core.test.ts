@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LANGS, MOODS, PLAN, partAt, streak, strikesFor, timeline } from "../lib/config.ts";
+import { BREATHS, FEELINGS, LANGS, MOODS, PLAN, breathAt, partAt, phases, streak, strikesFor, timeline } from "../lib/config.ts";
 import { allow, lineFits, lineIsSafe, namesToday, soundsLikeCrisis } from "../lib/guard.ts";
 import { agreement, byRule } from "../lib/letters.ts";
 import { COPY } from "../lib/copy.ts";
@@ -12,14 +12,16 @@ test("every full session is exactly five minutes, with two minutes of whole brea
     assert.equal(tl.end, 300);
     assert.equal(tl.bath - tl.breathe, 120);
     assert.equal(tl.rounds * (PLAN[m].inhale + PLAN[m].exhale), 120);
+    assert.equal(timeline(m, "box").rounds * 16, 112);
+    assert.deepEqual({ ...timeline(m, "box"), rounds: 0 }, { ...tl, rounds: 0 });
     assert.equal(tl.bath + tl.bathLength, tl.intention);
     assert.ok(PLAN[m].bath.every(([at]) => at < tl.bathLength));
     assert.ok(PLAN[m].exhale > PLAN[m].inhale);
   }
 });
 test("parts follow each other in order, in full and quick sessions", () => {
-  for (const m of MOODS) for (const quick of [false, true]) {
-    const tl = timeline(m, quick), seen: string[] = [];
+  for (const m of MOODS) for (const breath of BREATHS) for (const quick of [false, true]) {
+    const tl = timeline(m, breath, quick), seen: string[] = [];
     for (let t = 0; t <= tl.end; t += 0.5) { const p = partAt(t, tl); if (seen.at(-1) !== p) seen.push(p); }
     assert.deepEqual(seen, ["arrive", "settle", "breathe", "bath", "intention", "close", "done"]);
   }
@@ -30,7 +32,7 @@ test("the word check stops medical claims, long lines and markup", () => {
 });
 test("our own English lines pass the same check", () => {
   const l = LINES.en;
-  for (const x of [l.settle, ...Object.values(l.greet), ...Object.values(l.pose), ...Object.values(l.meet), ...Object.values(l.intention)]) assert.ok(lineIsSafe(x), x);
+  for (const x of [l.settle, ...Object.values(l.greet), ...Object.values(l.pose), ...Object.values(l.meet), ...Object.values(l.intention), ...Object.values(l.card)]) assert.ok(lineIsSafe(x), x);
 });
 test("plain statements of crisis are caught, ordinary tiredness is not", () => {
   for (const s of ["I want to die", "I have been hurting myself", "there is no reason to live", "I feel suicidal", "I want to end my life"]) assert.ok(soundsLikeCrisis(s), s);
@@ -41,7 +43,7 @@ test("all four languages have every screen text and every fixed line", () => {
   for (const l of LANGS) {
     assert.deepEqual(Object.keys(COPY[l]).sort(), keys);
     assert.ok(COPY[l].streak.includes("{n}"));
-    for (const k of ["in", "out", "settle", "pose-sit", "pose-lie", ...MOODS.flatMap((m) => [`greet-${m}`, `meet-${m}`, `intention-${m}`])]) assert.ok(fixedLine(l, k), `${l} ${k}`);
+    for (const k of ["in", "hold", "out", "settle", "pose-sit", "pose-lie", ...MOODS.flatMap((m) => [`greet-${m}`, `meet-${m}`, `intention-${m}`])]) assert.ok(fixedLine(l, k), `${l} ${k}`);
   }
   assert.equal(fixedLine("en", "greet-constructor"), null);
   assert.equal(fixedLine("en", "anything"), null);
@@ -58,18 +60,19 @@ test("the usage limit holds, then clears", () => {
   assert.ok(allow("t", "a", 3, 1000, 2000));
 });
 test("the picture's strikes are in order, inside the session, and use real bowls", () => {
-  for (const m of MOODS) for (const quick of [false, true]) {
-    const tl = timeline(m, quick), all = strikesFor(m, tl);
+  for (const m of MOODS) for (const breath of BREATHS) for (const quick of [false, true]) {
+    const tl = timeline(m, breath, quick), all = strikesFor(m, tl);
     assert.equal(all[0].at, 0);
     assert.equal(all.at(-1)!.at, tl.close);
     assert.ok(all.every((s, i) => s.at < tl.end && s.bowl >= 0 && s.bowl <= 6 && (i === 0 || s.at >= all[i - 1].at)));
     assert.ok(tl.pose + 7 < tl.lines);
+    assert.ok(all.every((x) => x.at < tl.breathe || x.at >= tl.bath), "no bowls while breathing");
   }
 });
 test("the examples given to the line writer pass our own checks", () => {
   for (const l of LANGS) {
-    for (const x of [STYLE[l].meet, ...STYLE[l].settle, ...Object.values(LINES[l].meet), ...Object.values(LINES[l].intention)]) assert.ok(lineFits(x, l), `${l} ${x}`);
-    for (const x of Object.values(LINES[l].intention)) assert.ok(namesToday(x, l), x);
+    for (const x of [STYLE[l].meet, ...STYLE[l].settle, ...Object.values(LINES[l].meet), ...Object.values(LINES[l].intention), ...Object.values(LINES[l].card)]) assert.ok(lineFits(x, l), `${l} ${x}`);
+    for (const x of [...Object.values(LINES[l].intention), ...Object.values(LINES[l].card)]) assert.ok(namesToday(x, l), x);
     for (const [key, text] of Object.entries(allFixed(l))) assert.equal(fixedLine(l, key), text);
   }
   assert.equal(lineFits("ಇವತ್ತು, gentle pace ಸಾಕು.", "kn"), false);
@@ -86,4 +89,13 @@ test("English letters keep the sounds of the original", () => {
 });
 test("lines never call people out of their rest", () => {
   for (const s of ["A late night. Eyes gently open.", "Slowly open your eyes.", "Now get up slowly."]) assert.equal(lineIsSafe(s), false, s);
+});
+test("the breath rises, holds and falls, and box breathing alone has holds", () => {
+  const tl = timeline("focus", "box"), round = phases("focus", "box"), at = (s: number) => breathAt(tl.breathe + s, tl, round)!;
+  assert.deepEqual([1, 5, 9, 13].map((s) => at(s).phase), ["in", "hold", "out", "hold"]);
+  assert.equal(at(6).full, 1);
+  assert.equal(at(14).full, 0);
+  assert.equal(breathAt(tl.breathe + 113, tl, round), null);
+  assert.equal(FEELINGS.length, 4);
+  for (const m of MOODS) assert.ok(phases(m, "gentle").every(([p]) => p !== "hold"));
 });

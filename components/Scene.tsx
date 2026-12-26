@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { PLAN, partAt, type Mood, type Pose } from "../lib/config.ts";
+import { PLAN, breathAt, type Mood, type Pose } from "../lib/config.ts";
 import type { Player } from "../lib/player.ts";
 import { Figure } from "./Figure.tsx";
 import { Place } from "./Place.tsx";
@@ -40,18 +40,16 @@ export function Scene({ player, mood, pose }: { player: Player; mood: Mood; pose
     const glows = bowls.map((b) => b.querySelector<SVGElement>(".glow")!);
     const ripples = bowls.map((b) => [...b.querySelectorAll<SVGElement>(".ripple")]);
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const round = plan.inhale + plan.exhale;
     let frame = 0;
 
     const draw = () => {
       frame = requestAnimationFrame(draw);
-      const t = player.t, tl = player.tl, part = partAt(t, tl);
+      const t = player.t, tl = player.tl;
 
       // The light and the body follow the breath: guided first, then at a slow resting pace.
-      const p = part === "breathe" ? (t - tl.breathe) % round : t % 11;
-      const inhale = part === "breathe" ? plan.inhale : 5, exhale = part === "breathe" ? plan.exhale : 6;
-      const k = 0.5 - 0.5 * Math.cos(Math.PI * (p < inhale ? p / inhale : 1 - (p - inhale) / exhale));
-      const depth = part === "breathe" ? 1 : 0.35;
+      const guided = breathAt(t, tl, player.round), p = t % 11;
+      const k = guided ? guided.full : 0.5 - 0.5 * Math.cos(Math.PI * (p < 5 ? p / 5 : 1 - (p - 5) / 6));
+      const depth = guided ? 1 : 0.35;
       aura.setAttribute("transform", `translate(195 ${pose === "sit" ? 262 : 300}) scale(${still ? 1 : 0.8 + 0.42 * k * depth})`);
       aura.style.opacity = String(0.55 + 0.35 * k * depth);
       person.setAttribute("transform", `translate(195 ${pose === "sit" ? 322 : 330}) scale(1 ${still ? 1 : 1 + 0.018 * k})`);

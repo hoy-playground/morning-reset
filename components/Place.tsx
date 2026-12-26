@@ -25,7 +25,7 @@ function River() {
       <path d="M-300 236C-160 196 -60 222 40 204C140 188 210 228 320 212C430 196 540 226 700 214V262H-300Z" fill="#1B322D" />
       <rect x="-300" y="240" width="1000" height="110" fill="#2F4F4B" /><rect x="-300" y="240" width="1000" height="46" fill="#B07F5C" opacity=".22" />
       {[[250, 252, 84], [60, 262, 60], [300, 270, 70], [120, 281, 96], [20, 292, 56], [330, 297, 88]].map(([x, y, w], i) => (
-        <path key={i} className="shimmer" style={{ animationDelay: `-${i * 1.3}s` }} d={`M${x - w / 2} ${y}Q${x} ${y - 3} ${x + w / 2} ${y}`} fill="none" stroke="#F3E4BF" strokeWidth="1.8" strokeLinecap="round" />
+        <path key={i} className="shimmer" opacity=".45" style={{ animationDelay: `-${i * 1.3}s` }} d={`M${x - w / 2} ${y}Q${x} ${y - 3} ${x + w / 2} ${y}`} fill="none" stroke="#F3E4BF" strokeWidth="1.8" strokeLinecap="round" />
       ))}
       {[0, 1].map((side) => (
         <g key={side} transform={side ? "translate(390 0) scale(-1 1)" : undefined}><g className={side ? "reeds late" : "reeds"} stroke="#142520" strokeWidth="3.5" fill="none" strokeLinecap="round">

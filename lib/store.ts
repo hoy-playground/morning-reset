@@ -1,7 +1,7 @@
 // Everything the app remembers stays in this browser.
 import { isLang, type Lang } from "./config.ts";
 
-export const NOTICE_VERSION = 2;
+export const NOTICE_VERSION = 3;
 type Consent = { version: number; at: string } | null;
 export type Saved = { lang: Lang; roman: boolean; agreed: Consent; voice: Consent; days: string[]; after: { day: string; answer: string }[] };
 const KEY = "morning-reset";

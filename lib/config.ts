@@ -9,6 +9,12 @@ export const LANG_ENGLISH: Record<Lang, string> = { kn: "Kannada", hi: "Hindi", 
 
 export type Pose = "sit" | "lie";
 
+export const BREATHS = ["gentle", "box"] as const;
+export type Breath = (typeof BREATHS)[number];
+export const FEELINGS = ["calm", "fresh", "focused", "heavy"] as const;
+export type Feeling = (typeof FEELINGS)[number];
+export const isFeeling = (x: unknown): x is Feeling => FEELINGS.includes(x as Feeling);
+
 export const isLang = (x: unknown): x is Lang => LANGS.includes(x as Lang);
 export const isMood = (x: unknown): x is Mood => MOODS.includes(x as Mood);
 
@@ -20,18 +26,16 @@ export type MoodPlan = {
   opening: Bowl;
   /** Strikes in the sound bath: [seconds from its start, bowl, loudness]. */
   bath: [number, Bowl, number][];
-  /** Seconds between soft strikes while breathing. */
-  breatheEvery: number;
 };
 
 export const PLAN: Record<Mood, MoodPlan> = {
-  settle: { color: "#55704A", deep: "#1E2C22", shape: "54% 46% 48% 52% / 48% 54% 46% 52%", inhale: 5, exhale: 7, opening: "low", breatheEvery: 36,
+  settle: { color: "#55704A", deep: "#1E2C22", shape: "54% 46% 48% 52% / 48% 54% 46% 52%", inhale: 5, exhale: 7, opening: "low",
     bath: [[1, "low", 0.8], [19, "low", 0.7], [37, "mid", 0.5], [54, "low", 0.6]] },
-  lift: { color: "#9A5235", deep: "#38261B", shape: "46% 54% 53% 47% / 54% 47% 53% 46%", inhale: 4, exhale: 6, opening: "mid", breatheEvery: 20,
+  lift: { color: "#9A5235", deep: "#38261B", shape: "46% 54% 53% 47% / 54% 47% 53% 46%", inhale: 4, exhale: 6, opening: "mid",
     bath: [[1, "mid", 0.7], [10, "high", 0.4], [21, "mid", 0.7], [31, "high", 0.45], [43, "mid", 0.6], [54, "high", 0.4]] },
-  focus: { color: "#47595C", deep: "#1D292C", shape: "50% 50% 45% 55% / 46% 52% 48% 54%", inhale: 4, exhale: 6, opening: "mid", breatheEvery: 30,
+  focus: { color: "#47595C", deep: "#1D292C", shape: "50% 50% 45% 55% / 46% 52% 48% 54%", inhale: 4, exhale: 6, opening: "mid",
     bath: [[1, "mid", 0.7], [15, "high", 0.4], [29, "mid", 0.7], [43, "high", 0.4], [57, "mid", 0.5]] },
-  ease: { color: "#5A4636", deep: "#2A211B", shape: "55% 45% 51% 49% / 52% 48% 52% 48%", inhale: 5, exhale: 7, opening: "low", breatheEvery: 36,
+  ease: { color: "#5A4636", deep: "#2A211B", shape: "55% 45% 51% 49% / 52% 48% 52% 48%", inhale: 5, exhale: 7, opening: "low",
     bath: [[1, "low", 0.7], [16, "mid", 0.5], [33, "low", 0.7], [50, "mid", 0.45]] },
 };
 
@@ -42,13 +46,35 @@ export type Timeline = {
   intention: number; close: number; end: number;
 };
 
+export type Phase = "in" | "hold" | "out";
+/** One round of breathing. Code owns the counts. Box breathing holds the breath, so people choose it themselves; it is never suggested. */
+export function phases(mood: Mood, breath: Breath): [Phase, number][] {
+  if (breath === "box") return [["in", 4], ["hold", 4], ["out", 4], ["hold", 4]];
+  return [["in", PLAN[mood].inhale], ["out", PLAN[mood].exhale]];
+}
+const lengthOf = (round: [Phase, number][]) => round.reduce((sum, [, seconds]) => sum + seconds, 0);
+
 /** The session clock, in seconds. Code owns every duration; the language model never sets one. */
-export function timeline(mood: Mood, quick = false): Timeline {
-  const round = PLAN[mood].inhale + PLAN[mood].exhale;
-  if (!quick) return { pose: 17, lines: 40, breathe: 60, rounds: 120 / round, bath: 180, bathLength: 75, intention: 255, close: 275, end: 300 };
+export function timeline(mood: Mood, breath: Breath = "gentle", quick = false): Timeline {
+  const round = lengthOf(phases(mood, breath));
+  // Seven rounds of box breathing leave eight quiet seconds before the sound bath.
+  if (!quick) return { pose: 17, lines: 40, breathe: 60, rounds: Math.floor(120 / round), bath: 180, bathLength: 75, intention: 255, close: 275, end: 300 };
   // A one-minute preview for testing and demos: add ?quick=1 to the address.
   const breathe = 40, bath = breathe + round;
   return { pose: 13, lines: 23, breathe, rounds: 1, bath, bathLength: 14, intention: bath + 14, close: bath + 22, end: bath + 28 };
+}
+
+/** Where in the breath a moment falls: the phase, how full the lungs are (0 to 1), or null once the rounds are over. */
+export function breathAt(t: number, tl: Timeline, round: [Phase, number][]): { phase: Phase; full: number } | null {
+  const length = lengthOf(round), since = t - tl.breathe;
+  if (since < 0 || since >= tl.rounds * length) return null;
+  let p = since % length, full = 0;
+  for (const [phase, seconds] of round) {
+    const end = phase === "in" ? 1 : phase === "out" ? 0 : full;
+    if (p < seconds) return { phase, full: full + (end - full) * (0.5 - 0.5 * Math.cos((Math.PI * p) / seconds)) };
+    p -= seconds; full = end;
+  }
+  return null;
 }
 
 /** A bowl being struck, for the picture: when, which of the seven bowls (0 is the lowest), and how hard. */
@@ -66,20 +92,10 @@ const BATH_STRIKES: Record<Mood, [number, number][]> = {
 };
 export const SINGLE: Record<Bowl, number> = { low: 1, mid: 3, high: 6 };
 
-/** Softer strikes under the breathing, away from the start of each breath. */
-export function breatheStrikes(mood: Mood, tl: Timeline): number[] {
-  const out: number[] = [];
-  for (let at = tl.breathe + 1; at < tl.bath - 8; at += PLAN[mood].breatheEvery) out.push(at);
-  return out;
-}
-
-/** Every strike in a session, in order, so the picture matches the sound. */
+/** Every strike in a session, in order, so the picture matches the sound. The breathing has none: nature carries it. */
 export function strikesFor(mood: Mood, tl: Timeline): Strike[] {
-  const plan = PLAN[mood], round = plan.inhale + plan.exhale, main = SINGLE[plan.opening];
   return [
-    { at: 0, bowl: main, force: 1 },
-    ...breatheStrikes(mood, tl).map((at) => ({ at, bowl: main, force: 0.6 })),
-    ...Array.from({ length: tl.rounds }, (_, i) => ({ at: tl.breathe + i * round, bowl: SINGLE.high, force: 0.35 })),
+    { at: 0, bowl: SINGLE[PLAN[mood].opening], force: 1 },
     ...BATH_STRIKES[mood].filter(([at]) => at < tl.bathLength - 1).map(([at, bowl]) => ({ at: tl.bath + at, bowl, force: 0.9 })),
     { at: tl.close, bowl: 0, force: 1 },
   ].sort((a, b) => a.at - b.at);

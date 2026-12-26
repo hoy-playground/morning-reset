@@ -23,18 +23,18 @@ The first screen asks “How did you wake up today?” and shows four large mood
 | Busy day ahead | Focus | 4 s / 6 s, 12 rounds | Mid and high, evenly spaced |
 | Feeling low | Ease | 5 s / 7 s, 10 rounds | Low and mid, warm |
 
-Every session lasts exactly 5:00, and both breathing patterns last 2:00.
+Every session lasts exactly 5:00, and the breathing part lasts 2:00. Box breathing (4 s in, hold, out, hold) runs for seven rounds and leaves eight quiet seconds. It plays only if the person chooses it.
 
 | Time | Part | What the user hears | What changes |
 | --- | --- | --- | --- |
 | 0:00–0:40 | Arrive | One bowl strike, then a pre-made greeting for the chosen mood | Greeting and bowl; the decay covers the wait for new lines |
 | 0:40–1:00 | Settle in | One line that meets the mood, one line to settle the body | Both lines, new each day |
-| 1:00–3:00 | Breathe | Guided breaths, with spoken cues fading out after the third round | Pace and bowls |
+| 1:00–3:00 | Breathe | Guided breaths with nature sound rising and falling, and no bowls. Spoken cues stop after the third round, or grow softer in box breathing | Pace and place |
 | 3:00–4:15 | Sound bath | Layered bowls, no speech | Bowls and density |
 | 4:15–4:35 | Intention | One sentence to carry into the day | The sentence, new each day |
 | 4:35–5:00 | Close | Closing chime | Nothing |
 
-After the chime, the screen shows “How do you feel now?” with three optional buttons: Calmer, Same, Not better. The answer is saved with the streak.
+After the chime, the screen shows “How do you feel now?” with four choices: Calm, Fresh, Focused, Still heavy. Each leads to a card for the day with the chosen place and one new line. “Still heavy” also offers the help line. The answer is saved with the streak.
 
 **First-screen question in Kannada:** "ಶುಭೋದಯ. ಇವತ್ತು ಎದ್ದಾಗ ಹೇಗನ್ನಿಸಿತು?" Read every Kannada line aloud and correct it by ear before generating the final audio.
 
@@ -161,7 +161,7 @@ The request sends mood, language and weekday, plus the recording if the person c
 
 Morning Reset is a relaxation routine, not treatment, and the app should say so on its first screen.
 
-- **Breathing:** gentle in and out only. No breath holds, no rapid breathing.
+- **Breathing:** gentle in and out by default. Box breathing has four-second holds, shows a caution and is never suggested or pre-selected. No rapid breathing.
 - **First-screen note:** “Do this sitting or lying down, never while driving. Breathe normally and stop if you feel dizzy or unwell. If you are pregnant or have a heart, lung or seizure condition, or sound sensitivity, ask your doctor first.”
 - **Distress in speech:** Prism checks every spoken answer for signs of risk or crisis. The low threshold of 0.3 makes the app lean towards offering help. No automatic check is reliable enough to replace the help link.
 - **Finding help:** a small “Need to talk to someone?” link sits on the first and last screens. It also appears clearly after “Feeling low” sessions and “Not better” answers.

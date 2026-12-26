@@ -1,13 +1,20 @@
-import type { Lang, Mood, Pose } from "./config.ts";
+import type { Feeling, Lang, Mood, Pose } from "./config.ts";
 
 // Fixed lines the guide can always speak, even if every live call fails.
 // Kannada, Hindi and Telugu are drafts for a native speaker to check.
 
 type ByMood = Record<Mood, string>;
-type Lines = { greet: ByMood; pose: Record<Pose, string>; meet: ByMood; settle: string; intention: ByMood; in: string; out: string };
+type Lines = { greet: ByMood; pose: Record<Pose, string>; meet: ByMood; settle: string; intention: ByMood; in: string; hold: string; out: string; card: Record<Feeling, string> };
 
 export const LINES: Record<Lang, Lines> = {
   en: {
+    hold: "Hold softly",
+    card: {
+      calm: "Today, keep this quiet close, and move at its pace.",
+      fresh: "Today, begin one small thing while the morning is bright.",
+      focused: "Today, give your best hour to what matters most.",
+      heavy: "Today, carry only what you must. The rest can wait.",
+    },
     pose: {
       sit: "Sit comfortably, with your hands resting. Let your eyes close.",
       lie: "Lie down comfortably, with your arms loose. Let your eyes close.",
@@ -34,6 +41,13 @@ export const LINES: Record<Lang, Lines> = {
     in: "Breathe in", out: "Breathe out",
   },
   kn: {
+    hold: "ಹಾಗೇ ತಡೆಯಿರಿ",
+    card: {
+      calm: "ಇವತ್ತು, ಈ ಶಾಂತಿಯನ್ನು ಜೊತೆಯಲ್ಲಿಟ್ಟುಕೊಂಡು ನಿಧಾನವಾಗಿ ಸಾಗಿ.",
+      fresh: "ಇವತ್ತು, ಈ ಉಲ್ಲಾಸದಲ್ಲಿ ಒಂದು ಚಿಕ್ಕ ಕೆಲಸ ಶುರು ಮಾಡಿ.",
+      focused: "ಇವತ್ತು, ಮುಖ್ಯವಾದ ಒಂದು ಕೆಲಸಕ್ಕೆ ಪೂರ್ತಿ ಮನಸ್ಸು ಕೊಡಿ.",
+      heavy: "ಇವತ್ತು, ಬೇಕಾದಷ್ಟನ್ನೇ ಹೊರಿ. ಉಳಿದದ್ದು ಕಾಯಲಿ.",
+    },
     pose: {
       sit: "ಆರಾಮವಾಗಿ ಕುಳಿತುಕೊಳ್ಳಿ. ಕೈಗಳು ಸುಮ್ಮನೆ ಇರಲಿ. ಕಣ್ಣುಗಳು ಮುಚ್ಚಲಿ.",
       lie: "ಆರಾಮವಾಗಿ ಮಲಗಿ. ಕೈಗಳು ಸಡಿಲವಾಗಿರಲಿ. ಕಣ್ಣುಗಳು ಮುಚ್ಚಲಿ.",
@@ -60,6 +74,13 @@ export const LINES: Record<Lang, Lines> = {
     in: "ಉಸಿರು ಒಳಗೆ", out: "ಉಸಿರು ಹೊರಗೆ",
   },
   hi: {
+    hold: "हल्के से रोकें",
+    card: {
+      calm: "आज, इस शांति को साथ रखिए और धीरे-धीरे चलिए।",
+      fresh: "आज, इस ताज़गी में एक छोटा काम शुरू कीजिए।",
+      focused: "आज, जो सबसे ज़रूरी है, उसे पूरा मन दीजिए।",
+      heavy: "आज, बस ज़रूरी बोझ उठाइए। बाकी इंतज़ार कर सकता है।",
+    },
     pose: {
       sit: "आराम से बैठिए। हाथों को ढीला छोड़ दीजिए। आँखें बंद होने दीजिए।",
       lie: "आराम से लेट जाइए। बाँहों को ढीला छोड़ दीजिए। आँखें बंद होने दीजिए।",
@@ -86,6 +107,13 @@ export const LINES: Record<Lang, Lines> = {
     in: "साँस अंदर", out: "साँस बाहर",
   },
   te: {
+    hold: "మెల్లగా ఆపండి",
+    card: {
+      calm: "ఈ రోజు, ఈ ప్రశాంతతను వెంట ఉంచుకుని నెమ్మదిగా సాగండి.",
+      fresh: "ఈ రోజు, ఈ ఉత్సాహంతో ఒక చిన్న పని మొదలుపెట్టండి.",
+      focused: "ఈ రోజు, ముఖ్యమైన ఒక్క పనికి పూర్తి మనసు పెట్టండి.",
+      heavy: "ఈ రోజు, అవసరమైనంతే మోయండి. మిగతాది వేచి ఉంటుంది.",
+    },
     pose: {
       sit: "సౌకర్యంగా కూర్చోండి. చేతులను వదులుగా ఉంచండి. కళ్ళు మూసుకోండి.",
       lie: "సౌకర్యంగా పడుకోండి. చేతులను వదులుగా ఉంచండి. కళ్ళు మూసుకోండి.",
@@ -116,7 +144,7 @@ export const LINES: Record<Lang, Lines> = {
 /** Looks up a fixed line by a short key such as "in", "settle" or "greet-lift". */
 export function fixedLine(lang: Lang, key: string): string | null {
   const l = LINES[lang];
-  if (key === "in" || key === "out" || key === "settle") return l[key];
+  if (key === "in" || key === "out" || key === "hold" || key === "settle") return l[key];
   const [kind, mood] = key.split("-");
   if (kind === "pose") return mood === "sit" || mood === "lie" ? l.pose[mood] : null;
   if ((kind === "greet" || kind === "meet" || kind === "intention") && Object.hasOwn(l[kind], mood)) return l[kind][mood as Mood];
@@ -125,7 +153,7 @@ export function fixedLine(lang: Lang, key: string): string | null {
 
 /** Every fixed line of a language by its key, the same keys `fixedLine` takes. */
 export function allFixed(lang: Lang): Record<string, string> {
-  const l = LINES[lang], out: Record<string, string> = { settle: l.settle, in: l.in, out: l.out, "pose-sit": l.pose.sit, "pose-lie": l.pose.lie };
+  const l = LINES[lang], out: Record<string, string> = { settle: l.settle, in: l.in, hold: l.hold, out: l.out, "pose-sit": l.pose.sit, "pose-lie": l.pose.lie };
   for (const kind of ["greet", "meet", "intention"] as const) for (const [mood, text] of Object.entries(l[kind])) out[`${kind}-${mood}`] = text;
   return out;
 }
