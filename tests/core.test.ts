@@ -5,6 +5,7 @@ import { allow, lineFits, lineIsSafe, namesToday, soundsLikeCrisis } from "../li
 import { agreement, byRule } from "../lib/letters.ts";
 import { COPY } from "../lib/copy.ts";
 import { BACK, SCRIPTS, STAGES, STYLES, minutesFor, sitsToGo, sitting, stageOf } from "../lib/meditation.ts";
+import { evenOut } from "../lib/player.ts";
 import { givePass, passIsGood } from "../lib/pass.ts";
 import { LINES, STYLE, allFixed, fixedLine } from "../lib/lines.ts";
 
@@ -146,4 +147,10 @@ test("breathing by itself lasts about three minutes, in whole rounds, with room 
     assert.equal(breathAt(tl.breathe + tl.rounds * length + 0.1, tl, round), null);
     assert.ok(tl.close - 7 > tl.breathe + tl.rounds * length);
   }
+});
+test("quiet and loud voice clips come out at the same level", () => {
+  const clip = (level: number) => ({ sampleRate: 1000, getChannelData: () => Float32Array.from({ length: 4000 }, (_, i) => (i < 2000 ? level * Math.sin(i) : 0)) });
+  const out = [0.08, 0.2, 0.6].map((l) => l * evenOut(clip(l)));
+  assert.ok(Math.max(...out) - Math.min(...out) < 0.002, String(out));
+  assert.equal(evenOut(clip(0)), 1);
 });

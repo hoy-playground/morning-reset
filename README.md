@@ -26,6 +26,7 @@ All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 - **Guided meditation that grows with you.** Breath awareness, body scan, loving-kindness or gratitude. It starts at 3 minutes and adds one after every three finished sittings, up to 10. Sarvam writes the whole script fresh each time. Add `?minutes=10` to the address to preview a long one.
 - **A protected voice.** The guide is a real person's cloned voice, so the server speaks only words it has just written and checked.
 - **Four places.** Each mood has its own: a river at dusk, a forest at first light, a courtyard and a lamp-lit room, with real nature sound.
+- **A calm mix.** The voice and bowls lead. Nature stays about 20 decibels behind and steps back further whenever the guide speaks.
 - **Sound around you.** With headphones, each bowl rings from where it sits in the picture.
 - **Made for closed eyes.** The screen darkens once the breathing is under way. A tap brings it back.
 - **Read it your way.** Kannada, Hindi and Telugu can all be shown in English letters.

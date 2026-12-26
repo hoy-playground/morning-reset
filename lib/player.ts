@@ -25,10 +25,30 @@ function placeholder(ctx: BaseAudioContext, name: Sound): AudioBuffer {
   return buf;
 }
 
+/** How loud nature is: about 20 decibels behind the voice and the bowls. Heard if you listen for it. The four recordings differ, so each has its own level. */
+const NATURE: Record<Mood, number> = { settle: 0.45, lift: 0.7, focus: 0.55, ease: 0.8 };
+
+/** The gain that brings a spoken line to one calm, clear level, measured on its words and not its pauses. */
+export function evenOut(buffer: Pick<AudioBuffer, "sampleRate" | "getChannelData">): number {
+  const x = buffer.getChannelData(0), size = Math.max(1, Math.floor(buffer.sampleRate / 20)), power: number[] = [];
+  let peak = 0;
+  for (let i = 0; i + size <= x.length; i += size) {
+    let sum = 0;
+    for (let k = i; k < i + size; k++) { sum += x[k] * x[k]; peak = Math.max(peak, Math.abs(x[k])); }
+    power.push(sum / size);
+  }
+  const loudest = Math.max(0, ...power), words = power.filter((p) => p > loudest / 300);
+  if (!loudest || !words.length) return 1;
+  const level = Math.sqrt(words.reduce((a, b) => a + b, 0) / words.length);
+  return Math.min(3.5, Math.max(0.3, 0.126 / level), 0.92 / peak); // 0.126 is -18 decibels
+}
+
 export class Player {
   readonly ctx: AudioContext;
   private out: GainNode;
   private bowls: GainNode;
+  private guide: GainNode;
+  private wild: GainNode;
   private room: ConvolverNode;
   private sounds: Partial<Record<Sound, AudioBuffer>> = {};
   private loading: Promise<void>;
@@ -56,8 +76,19 @@ export class Player {
     const limiter = this.ctx.createDynamicsCompressor();
     limiter.threshold.value = -6; limiter.ratio.value = 12;
     this.out.connect(limiter).connect(this.ctx.destination);
+    // Three layers. The guide leads, the bowls sing just behind, and nature stays far back.
     this.bowls = this.ctx.createGain();
-    this.bowls.connect(this.out);
+    this.guide = this.ctx.createGain();
+    this.wild = this.ctx.createGain();
+    /** Takes a little edge off the top, for a rounder sound. */
+    const round = (from: AudioNode, above: number, by: number) => {
+      const shelf = this.ctx.createBiquadFilter();
+      shelf.type = "highshelf"; shelf.frequency.value = above; shelf.gain.value = by;
+      from.connect(shelf).connect(this.out);
+    };
+    round(this.bowls, 4000, -3);
+    round(this.guide, 5500, -2.5);
+    round(this.wild, 3500, -5);
     // A soft room around the bowls: two and a half seconds of fading echo, different in each ear.
     this.room = this.ctx.createConvolver();
     const rate = this.ctx.sampleRate, echo = this.ctx.createBuffer(2, Math.floor(rate * 2.5), rate), wet = this.ctx.createGain();
@@ -69,6 +100,10 @@ export class Player {
     this.room.buffer = echo;
     wet.gain.value = 0.22;
     this.bowls.connect(this.room).connect(wet).connect(this.out);
+    // The guide shares the same room, very faintly, so the voice doesn't sound pasted on top.
+    const near = this.ctx.createGain();
+    near.gain.value = 0.16;
+    this.guide.connect(near).connect(this.room);
     this.loading = Promise.all((Object.keys(TONE) as Sound[]).map(async (name) => {
       this.sounds[name] = (RECORDED.includes(name) ? await this.fetchClip(`/sounds/${name}.mp3`) : null) ?? placeholder(this.ctx, name);
     })).then(() => undefined);
@@ -109,10 +144,20 @@ export class Player {
     return { source, gain };
   }
 
+  /** The guide's voice: every line at the same loudness, with the bowls and nature stepping back while it speaks. */
+  private speak(buffer: AudioBuffer, at: number, volume = 1): Clip {
+    const from = Math.max(this.started + at, this.ctx.currentTime), to = from + buffer.duration;
+    for (const [bus, low] of [[this.bowls, 0.4], [this.wild, 0.5]] as const) {
+      bus.gain.setTargetAtTime(low, Math.max(from - 0.6, 0), 0.35);
+      bus.gain.setTargetAtTime(1, to + 0.2, 1.1);
+    }
+    return this.play(buffer, at, volume * evenOut(buffer), this.guide);
+  }
+
   private say(slot: string, buffer: AudioBuffer, at: number) {
     const old = this.slots[slot];
     if (old) try { old.source.stop(); } catch { /* already over */ }
-    this.slots[slot] = this.play(buffer, at, 1, this.out);
+    this.slots[slot] = this.speak(buffer, at);
   }
 
   /** A place between the left and right ear, feeding the bowls. */
@@ -153,30 +198,23 @@ export class Player {
     };
     if (place) {
       const level = this.ctx.createGain(), breath = this.ctx.createGain();
-      breath.connect(level).connect(this.out);
+      breath.connect(level).connect(this.wild);
       level.gain.setValueAtTime(0, now);
-      level.gain.setTargetAtTime(1.15, now, 3);
-      if (Number.isFinite(tl.bath) && this.t < tl.bath) level.gain.setTargetAtTime(0.5, s + tl.bath, 2);
-      if (Number.isFinite(tl.intention) && this.t < tl.intention) level.gain.setTargetAtTime(0.9, s + tl.intention, 2);
+      level.gain.setTargetAtTime(NATURE[mood], now, 4);
+      if (Number.isFinite(tl.bath) && this.t < tl.bath) level.gain.setTargetAtTime(NATURE[mood] * 0.45, s + tl.bath, 3);
+      if (Number.isFinite(tl.intention) && this.t < tl.intention) level.gain.setTargetAtTime(NATURE[mood] * 0.8, s + tl.intention, 3);
       level.gain.setTargetAtTime(0, s + tl.end - 7, 2);
-      if (tl.rounds) swell(breath.gain, 1, 0.65, 1.45);
+      if (tl.rounds) swell(breath.gain, 1, 0.75, 1.3);
       loop(place, breath);
     }
     if (breeze && tl.rounds && this.t < tl.breathe) {
       const air = this.ctx.createGain(), tone = this.ctx.createBiquadFilter();
       tone.type = "lowpass";
-      air.connect(tone).connect(this.out);
-      swell(air.gain, 0, 0.18, 2.1);
-      swell(tone.frequency, 500, 500, 3200);
+      air.connect(tone).connect(this.wild);
+      swell(air.gain, 0, 0.04, 0.62);
+      swell(tone.frequency, 400, 400, 2200);
       loop(breeze, air);
     }
-  }
-
-  /** Quietens the bowls while the guide speaks. */
-  private duck(from: number, to: number) {
-    const g = this.bowls.gain, s = this.started;
-    g.setTargetAtTime(0.45, s + from, 0.5);
-    g.setTargetAtTime(1, s + to, 1.2);
   }
 
   async start(mood: Mood, pose: Pose, breath: Breath, lang: Lang, said: string, quick: boolean, roman: Record<string, string> | null = null) {
@@ -229,14 +267,11 @@ export class Player {
     const squeeze = tl.bathLength / 75;
     for (const [at, bowl, volume] of plan.bath) this.play(s[bowl], tl.bath + at * squeeze, volume, layers);
     this.play(s.close, tl.close, 0.8, this.bowls);
-    this.duck(3.5, tl.pose + 7);
-    this.duck(tl.lines - 0.5, tl.breathe - 1);
-    this.duck(tl.intention + 0.5, tl.close - 5);
 
     const settleAt = tl.lines + (tl.breathe - tl.lines) / 2;
     const place = (slot: Slot) => (slot === "meet" ? tl.lines : slot === "settle" ? settleAt : tl.intention + 1);
-    void greet.then((b) => { if (b && !this.closed && this.t < tl.pose - 5) this.play(b, 4, 1, this.out); });
-    void settleIn.then((b) => { if (b && !this.closed && this.t < tl.pose + 1) this.play(b, tl.pose, 1, this.out); });
+    void greet.then((b) => { if (b && !this.closed && this.t < tl.pose - 5) this.speak(b, 4); });
+    void settleIn.then((b) => { if (b && !this.closed && this.t < tl.pose + 1) this.speak(b, tl.pose); });
     const replaced = new Set<Slot>();
     for (const [slot, clip] of [["meet", meet], ["settle", settle], ["intention", intention]] as const)
       void clip.then((b) => { if (b && !this.closed && !replaced.has(slot) && this.t < place(slot) + 1) this.say(slot, b, place(slot)); });
@@ -270,7 +305,7 @@ export class Player {
       let at = tl.breathe;
       for (let r = 0; r < tl.rounds; r++) for (const [phase, seconds] of round) {
         const clip = spoken[phase], loud = breath === "box" ? Math.max(0.5, 0.9 - r * 0.08) : r < 3 ? 0.9 : 0;
-        if (clip && loud && this.t < at) this.play(clip, at + 0.15, loud, this.out);
+        if (clip && loud && this.t < at) this.speak(clip, at + 0.15, loud);
         at += seconds;
       }
     });
@@ -288,7 +323,7 @@ export class Player {
     if (this.closed) return;
     this.started = this.ctx.currentTime + 0.15;
     void this.nature(mood, tl, round);
-    fixed.forEach(({ at }, i) => void clips[i].then((b) => { if (b && !this.closed && this.t < at + 2) this.play(b, at, 1, this.out); }));
+    fixed.forEach(({ at }, i) => void clips[i].then((b) => { if (b && !this.closed && this.t < at + 2) this.speak(b, at); }));
     this.cue(cues, tl, round, breath);
   }
 
@@ -321,7 +356,7 @@ export class Player {
     void this.nature(mood, tl, []);
     this.play(s[PLAN[mood].opening], 0, 0.9, this.seat(PAN[SINGLE[PLAN[mood].opening]]).node);
     this.play(s.close, plan.close, 0.8, this.bowls);
-    for (const { at, key } of fixed) void clips.get(key)!.then((b) => { if (b && !this.closed && this.t < at + 2) this.play(b, at, 1, this.out); });
+    for (const { at, key } of fixed) void clips.get(key)!.then((b) => { if (b && !this.closed && this.t < at + 2) this.speak(b, at); });
     for (const step of steps) if (step.key) void clips.get(step.key)!.then((b) => { if (b && !this.closed && !step.new && this.t < step.at + 1) this.say(step.name, b, step.at); });
 
     const fresh = (await written)?.steps as ({ text: string; shown: string; until: number; pass: string } | null)[] | undefined;
