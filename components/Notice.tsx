@@ -11,7 +11,7 @@ export function Notice({ back, onBack }: { back: string; onBack: () => void }) {
       <h2>What we use, and why</h2>
       <p>Your mood, language and the day of the week, to prepare your session. How you feel afterwards, to write the line on your card. If you choose to speak, up to 15 seconds of your voice and the words in it, to find your mood, recognise your language, shape the guide&apos;s words and notice if you may need help. Your internet address is held briefly in memory to limit overuse.</p>
       <h2>Who receives it</h2>
-      <p>Align Wellness&apos;s server, hosted by Vercel, and Sarvam AI, which processes speech and creates the guide&apos;s voice. Fonts come from Google. The guide&apos;s voice is an AI copy of an Align Wellness practitioner&apos;s voice, used with permission.</p>
+      <p>Align Wellness&apos;s server, hosted by Vercel, and Sarvam AI, which processes speech and creates the guide&apos;s voice. Fonts come from Google. The guide&apos;s voice is an AI copy of a real person&apos;s voice, used with permission.</p>
       <h2>What we keep</h2>
       <p>We keep no recording and no transcript. Your streak, answers and consent choices stay on your phone, and clearing the browser&apos;s data removes them.</p>
       <h2>Changing your mind</h2>

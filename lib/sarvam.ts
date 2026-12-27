@@ -297,7 +297,7 @@ export async function speakCloned(text: string, lang: Lang): Promise<string> {
 /** Bulbul: the backup voice. */
 export async function speakBulbul(text: string, lang: Lang): Promise<string> {
   const out = await call("Bulbul", "/text-to-speech", {
-    text, language_code: LANG_CODE[lang], model: "bulbul:v3", speaker: "shubh",
+    text, language_code: LANG_CODE[lang], model: "bulbul:v3", speaker: "ishita",
     pace: PACE, output_audio_codec: "mp3", speech_sample_rate: 24000,
   });
   if (!out.audios?.[0]) throw new SarvamError("Bulbul", 200, "no audio");

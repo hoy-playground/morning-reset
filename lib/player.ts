@@ -5,6 +5,8 @@ import { LINES, fixedLine } from "./lines.ts";
 import { asTimeline, sitting, sittingStrikes, stageOf, type Style } from "./meditation.ts";
 
 type Sound = "low" | "mid" | "high" | "rim" | "close";
+/** Raise this whenever the guide's voice changes, so no phone mixes in clips it saved of the old one. */
+const VOICE = 2;
 const RECORDED: readonly Sound[] = ["low", "mid", "high", "close"]; // no rim recording yet
 type Clip = { source: AudioBufferSourceNode; gain: GainNode };
 type Slot = "meet" | "settle" | "intention";
@@ -230,7 +232,7 @@ export class Player {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mood, lang, said, roman: !!roman, day: new Date().getDay() }), signal: AbortSignal.timeout(45_000),
     }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const voice = (line: string) => this.fetchClip(`/api/voice?lang=${lang}&line=${line}`);
+    const voice = (line: string) => this.fetchClip(`/api/voice?v=${VOICE}&lang=${lang}&line=${line}`);
     const greet = voice(`greet-${mood}`), settleIn = voice(`pose-${pose}`), round = phases(mood, breath);
     this.round = round;
     const cues = this.cueClips(round, lang);
@@ -294,7 +296,7 @@ export class Player {
   }
 
   private cueClips(round: [Phase, number][], lang: Lang) {
-    return Promise.all((["in", "hold", "out"] as const).map(async (phase) => [phase, round.some(([p]) => p === phase) ? await this.fetchClip(`/api/voice?lang=${lang}&line=${phase}`) : null] as const));
+    return Promise.all((["in", "hold", "out"] as const).map(async (phase) => [phase, round.some(([p]) => p === phase) ? await this.fetchClip(`/api/voice?v=${VOICE}&lang=${lang}&line=${phase}`) : null] as const));
   }
 
   /** Gentle breaths need three spoken rounds. Box breathing has more to follow, so its cues stay, growing softer. */
@@ -318,7 +320,7 @@ export class Player {
     this.strikes = [];
     const fixed = [{ at: 3, key: `greet-${mood}` }, { at: tl.pose, key: `pose-${pose}` }, { at: tl.close - 7, key: "back" }];
     this.script = fixed.map(({ at, key }) => ({ at, text: roman?.[key] ?? fixedLine(lang, key) ?? "" }));
-    const clips = fixed.map(({ key }) => this.fetchClip(`/api/voice?lang=${lang}&line=${key}`)), cues = this.cueClips(round, lang);
+    const clips = fixed.map(({ key }) => this.fetchClip(`/api/voice?v=${VOICE}&lang=${lang}&line=${key}`)), cues = this.cueClips(round, lang);
     await this.ctx.resume();
     if (this.closed) return;
     this.started = this.ctx.currentTime + 0.15;
@@ -347,7 +349,7 @@ export class Player {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ style, minutes, mood, lang, said, quick, roman: !!roman, day: new Date().getDay() }), signal: AbortSignal.timeout(45_000),
     }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const clips = new Map([...fixed.map((f) => f.key), ...steps.flatMap((s) => s.key ?? [])].map((key) => [key, this.fetchClip(`/api/voice?lang=${lang}&line=${key}`)]));
+    const clips = new Map([...fixed.map((f) => f.key), ...steps.flatMap((s) => s.key ?? [])].map((key) => [key, this.fetchClip(`/api/voice?v=${VOICE}&lang=${lang}&line=${key}`)]));
 
     await this.loading;
     if (this.closed) return;

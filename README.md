@@ -13,7 +13,7 @@ You tap how you woke up, or say it in your own words. The app then guides your b
 | Sarvam 105B | Writes three drafts of the guide's lines each morning, directly in the person's language, to suit the mood and their own words. Writes whole guided meditations, and the card's line to suit how they feel afterwards | `writeLines`, `writeMeditation`, `writeCard` |
 | Mayura | Turns every draft line back into English, so one word check protects all four languages | `toEnglish` |
 | Prism | Chooses the session and notices if someone may need help. Also judges how natural and kind each line sounds, so only the best is spoken | `readMood`, `rate` |
-| Instant Voice Cloning | Speaks every line in the practitioner's own voice, in all four languages | `speakCloned` |
+| Instant Voice Cloning | Speaks every line in one real person's voice, used with permission, in all four languages | `speakCloned` |
 | Bulbul | Backup voice, so the guide is never silent | `speakBulbul` |
 | Saaras | Understands a spoken answer, both in the person's language and in English | `transcribe` |
 | Language identification | Recognises which language was spoken, and the guide follows | `identify` |

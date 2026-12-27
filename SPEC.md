@@ -72,7 +72,7 @@ Build one excellent session, not a library.
 - Four session moods: settle, lift, focus, ease
 - Real bowl recordings mixed under the voice
 - Streak and end-of-session answer, stored on the phone
-- Your own cloned voice as the guide in all four languages, with a Bulbul voice as backup
+- One real person’s cloned voice as the guide, used with permission, in all four languages, with a Bulbul voice as backup
 - First-visit consent, separate voice consent and a full notice
 
 **Later, if time allows**
@@ -115,7 +115,7 @@ Saaras v4 · Turns speech into text\
 Sarvam Prism · Picks the mood; distress · opens the help screen\
 Sarvam 105B · Writes three short · lines in English\
 Mayura · Turns them into · the chosen language\
-Your cloned voice · Speaks each line · as its own clip\
+Cloned voice · Speaks each line · as its own clip\
 tapped mood\
 spoken answer\
 three voice clips
@@ -130,7 +130,7 @@ three voice clips
 | If spoken: pick the mood, check for distress | sarvam-prism | POST /v2/systemone | One choice question; one yes/no (noul) question, flagged from 0.3 upwards |
 | Write three drafts directly in the chosen language | `sarvam-105b` | `POST /v2/chat/completions` | `response_format: json_schema`, strict |
 | Turn each line back into English for the safety check | `mayura:v1` | `POST /translate` | `mode: formal`, because the colloquial modes mix in English words; 1,000 characters at most; skipped for English |
-| Speak them in your voice | Instant Voice Cloning (beta) | POST /voices/clone | Saved voice\_id; pace 0.5–2.0, start at 0.8; 1,000 characters at most |
+| Speak them in the guide’s voice | Instant Voice Cloning (beta) | POST /voices/clone | Saved voice\_id; pace 0.5–2.0, start at 0.8; 1,000 characters at most |
 | Backup voice if cloning fails | `bulbul:v3` | `POST /text-to-speech` | `pace` 0.5–2.0, start at 0.8; `kn-IN`, hi-IN, te-IN or `en-IN` |
 
 Each line is written directly in its language, turned back into English by Mayura for one shared word check, and scored by Prism. Lines that fail, or score below 1.2 out of 2, give way to a fixed line.
@@ -194,7 +194,7 @@ A lawyer should review this before real clients use the app. Translate it only a
 
 **What we use, and why.** Your mood, language and the day of the week, to prepare your session. If you choose to speak, up to 15 seconds of your voice and the words in it, to find your mood and to notice if you may need help.
 
-**Who receives it.** Align Wellness’s server and Sarvam AI, which processes speech and creates the guide’s voice. The guide’s voice is an AI copy of an Align Wellness practitioner’s voice, used with permission.
+**Who receives it.** Align Wellness’s server and Sarvam AI, which processes speech and creates the guide’s voice. The guide’s voice is an AI copy of a real person’s voice, used with permission.
 
 **What we keep.** We keep no recording and no transcript. Your streak, answers and consent choices stay on your phone, and clearing the browser’s data removes them.
 
