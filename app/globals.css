@@ -4,6 +4,8 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: "An
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
 p { margin: 0; }
+/* The dark screens fade in over dark, never over the pale daytime ground. */
+body:has(.night), body:has(.session) { background: #1E1712; }
 
 .page { position: relative; animation: arrive .9s ease-out; max-width: 440px; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column;
   padding: max(20px, env(safe-area-inset-top)) 22px max(20px, env(safe-area-inset-bottom)); }
