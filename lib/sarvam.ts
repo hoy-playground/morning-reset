@@ -1,6 +1,6 @@
 // Every call to Sarvam AI lives here. Server only: the key must never reach the browser.
 import { FEELINGS, LANG_CODE, LANG_ENGLISH, LANGS, MOODS, type Feeling, type Lang, type Mood } from "./config.ts";
-import { lineFits, lineIsSafe, namesToday, soundsLikeCrisis } from "./guard.ts";
+import { keepsLimits, lineFits, lineIsSafe, namesToday, readsClean, soundsLikeCrisis } from "./guard.ts";
 import { agreement, byRule } from "./letters.ts";
 import { LINES, STYLE } from "./lines.ts";
 import { SCRIPTS, STAGES, STYLES, stageOf, type Style } from "./meditation.ts";
@@ -33,7 +33,7 @@ async function call(product: string, path: string, body: object | FormData, time
 /** Saaras: speech to text. "transcribe" keeps the spoken language; "translate" goes straight to English. */
 export async function transcribe(audio: Blob, mode: "transcribe" | "translate"): Promise<string> {
   const form = new FormData();
-  form.set("file", audio, audio.type.includes("mp4") ? "answer.mp4" : audio.type.includes("mpeg") ? "answer.mp3" : "answer.webm");
+  form.set("file", audio, audio.type.includes("wav") ? "answer.wav" : audio.type.includes("mp4") ? "answer.mp4" : audio.type.includes("mpeg") ? "answer.mp3" : "answer.webm");
   form.set("model", "saaras:v4");
   form.set("mode", mode);
   form.set("language_code", "unknown"); // people may answer in any language
@@ -78,9 +78,11 @@ export async function readMood(said: string): Promise<{ mood: Mood | null; distr
         type: "choice",
         instructions: "A person was asked how they woke up this morning. Which description fits their answer best?",
         criteria: {
+          glad: "Good, happy, cheerful, fresh, well rested, excited or grateful",
+          even: "Okay, fine, normal, so-so, nothing special, neither good nor bad",
           settle: "Restless, anxious, racing thoughts, irritated or slept badly because of worry",
           lift: "Tired, sleepy, low energy or did not sleep enough",
-          focus: "Busy, lots to do, meetings, exams, deadlines, or feeling fine and ready for the day",
+          focus: "Busy, lots to do, meetings, exams or deadlines",
           ease: "Sad, low, lonely, heavy-hearted or hurt",
           unclear: "No answer about how they feel, or not understandable",
         },
@@ -100,7 +102,7 @@ export type Spoken = { meet: string | null; settle: string | null; intention: st
 const STYLE_NAME: Record<Style, string> = { breath: "breath awareness", body: "body scan from head to toe", kindness: "loving-kindness", gratitude: "gratitude" };
 const SLOTS = ["meet", "settle", "intention"] as const;
 type Slot = (typeof SLOTS)[number];
-const FEELING: Record<Mood, string> = { settle: "restless", lift: "tired", focus: "facing a busy day", ease: "feeling low" };
+const FEELING: Record<Mood, string> = { glad: "feeling good and cheerful", even: "feeling ordinary, neither good nor bad", settle: "restless", lift: "tired", focus: "facing a busy day", ease: "feeling low" };
 const IMAGES = ["first light on a hill", "a river stone", "a banyan's shade", "rain on leaves", "a quiet courtyard", "warm earth", "a still lake", "birds before sunrise", "a clay lamp", "areca palms in mist"];
 
 const POLITE: Record<Lang, string> = {
@@ -134,13 +136,13 @@ async function write(task: string, examples: Talk[], ask: string, keys: readonly
     } } },
   });
   const lines = JSON.parse(out.choices?.[0]?.message?.content || "{}");
-  return Object.fromEntries(keys.map((k) => [k, fits(lines[k]) ? lines[k].trim() : null]));
+  return Object.fromEntries(keys.map((k) => [k, fits(lines[k]) && keepsLimits(lines[k], lang) ? lines[k].trim() : null]));
 }
 const image = () => IMAGES[Math.floor(Math.random() * IMAGES.length)];
 
 /** The three lines spoken during a session. */
 async function draft(mood: Mood, weekday: string, said: string, lang: Lang): Promise<Spoken> {
-  const style = STYLE[lang], fixed = LINES[lang], others = MOODS.filter((m) => m !== mood);
+  const style = STYLE[lang], fixed = LINES[lang], others = MOODS.filter((m) => m !== mood).slice(-style.settle.length);
   const ask = (m: Mood, own?: string) => JSON.stringify({ woke_up: FEELING[m], day: weekday, own_words: own || undefined });
   const examples = others.flatMap((m, i): Talk[] => [
     { role: "user", content: ask(m, i === 0 ? style.said : undefined) },
@@ -166,23 +168,27 @@ export async function toEnglish(text: string, lang: Lang): Promise<string> {
   return t;
 }
 
-/** Prism: how good does each line sound, from 0 (odd) to 2 (lovely)? */
-async function rate(lines: Record<string, string>, lang: Lang): Promise<Record<string, number>> {
+type Verdict = { score: number; risk: number };
+/** Prism reads each line in its own language: how good does it sound, from 0 (odd) to 2 (lovely), and is anything in it unsuitable? */
+async function rate(lines: Record<string, string>, lang: Lang): Promise<Record<string, Verdict>> {
   const out = await call("Prism", "/v2/systemone", {
     model: "sarvam-prism",
     state: lines,
-    questions: Object.fromEntries(Object.keys(lines).map((id) => [id, {
+    questions: Object.fromEntries(Object.keys(lines).flatMap((id) => [[`${id}_risk`, {
+      type: "noul",
+      instructions: `Look only at the line "${id}", said by a relaxation guide to someone resting with closed eyes. Is it rude or frightening, or does it mention illness or a cure, or tell them to open their eyes, get up or hold their breath?`,
+    }], [id, {
       type: "score",
       instructions: `Judge only the line "${id}". A calm guide says it aloud in ${LANG_ENGLISH[lang]} to someone resting with closed eyes. How natural and kind does it sound to a native speaker?`,
       criteria: ["Odd, ungrammatical, unkind, like a word-for-word translation, or tells them to open their eyes or get up", "Understandable but stiff or bookish", "Natural, warm, everyday speech"],
-    }])),
+    }]])),
   });
-  return Object.fromEntries(Object.keys(lines).map((id) => [id, Number(out.answers?.[id]?.score ?? 0)]));
+  return Object.fromEntries(Object.keys(lines).map((id) => [id, { score: Number(out.answers?.[id]?.score ?? 0), risk: Number(out.answers?.[`${id}_risk`]?.noul ?? 1) }]));
 }
 
 type Checked = { line: string; english: string; safe: boolean; score: number | null };
 export type Written = Spoken & { report: Checked[] };
-const GOOD_ENOUGH = 1.2;
+const GOOD_ENOUGH = 1.2, RISKY = 0.5;
 
 /** Runs three drafts at once and keeps those that arrive. */
 async function three<T>(make: () => Promise<T>): Promise<T[]> {
@@ -195,21 +201,25 @@ async function three<T>(make: () => Promise<T>): Promise<T[]> {
   return done;
 }
 
-/** A line must pass the word check in English; one that can't be checked is never used. The best-sounding safe line wins. */
+/**
+ * Every line has already passed the word check in its own language. Here its English translation must pass too, and Prism,
+ * reading the original, must find nothing unsuitable. A line that can't be checked is never used. The best-sounding one wins.
+ */
 async function review<S extends string>(drafts: Record<S, string | null>[], slots: readonly S[], lang: Lang): Promise<{ best: Record<S, string | null>; report: Checked[] }> {
   const found = drafts.flatMap((d, n) => slots.flatMap((slot) => (d[slot] ? [{ id: `${slot}_${n + 1}`, slot, line: d[slot] }] : [])));
   const checked = await Promise.all(found.map(async (f) => {
     const english = await toEnglish(f.line, lang).catch(() => "");
-    return { ...f, english, safe: lineIsSafe(english, 26) };
+    return { ...f, english, safe: lineIsSafe(english, 26) && readsClean(english) };
   }));
   const safe = checked.filter((f) => f.safe);
-  // If the judge is unavailable, the safe lines are still good to use.
   const scores = safe.length ? await rate(Object.fromEntries(safe.map((f) => [f.id, f.line])), lang).catch(() => null) : null;
-  const pick = (slot: S) => safe.filter((f) => f.slot === slot && (scores?.[f.id] ?? 2) >= GOOD_ENOUGH)
-    .sort((a, b) => (scores?.[b.id] ?? 0) - (scores?.[a.id] ?? 0))[0]?.line ?? null;
+  // Without Prism, English lines can stand on the word check alone. The others go back to a fixed line.
+  const passes = (id: string) => (scores ? scores[id].score >= GOOD_ENOUGH && scores[id].risk < RISKY : lang === "en");
+  const pick = (slot: S) => safe.filter((f) => f.slot === slot && passes(f.id))
+    .sort((a, b) => (scores?.[b.id].score ?? 0) - (scores?.[a.id].score ?? 0))[0]?.line ?? null;
   return {
     best: Object.fromEntries(slots.map((slot) => [slot, pick(slot)])) as Record<S, string | null>,
-    report: checked.map((f) => ({ line: f.line, english: f.english, safe: f.safe, score: scores?.[f.id] ?? null })),
+    report: checked.map((f) => ({ line: f.line, english: f.english, safe: f.safe && (!scores || scores[f.id].risk < RISKY), score: scores?.[f.id]?.score ?? null })),
   };
 }
 
@@ -262,11 +272,12 @@ export async function writeMeditation(style: Style, mood: Mood, weekday: string,
     await Promise.all(groups.map(async (group) => {
       if (!group.length) return;
       const english = await toEnglish(group.map((i) => lines[i]).join(" "), lang).catch(() => "");
-      if (!lineIsSafe(english, 130)) for (const i of group) lines[i] = null;
+      if (!lineIsSafe(english, 130) || !readsClean(english)) for (const i of group) lines[i] = null;
     }));
     const left = Object.fromEntries(lines.flatMap((l, i) => (l ? [[keys[i], l]] : [])));
     const scores = Object.keys(left).length ? await rate(left, lang).catch(() => null) : null;
-    lines.forEach((l, i) => { if (l && ((scores?.[keys[i]] ?? 2) < GOOD_ENOUGH || lines.indexOf(l) < i)) lines[i] = null; });
+    const passes = (k: string) => (scores ? scores[k].score >= GOOD_ENOUGH && scores[k].risk < RISKY : lang === "en");
+    lines.forEach((l, i) => { if (l && (!passes(keys[i]) || lines.indexOf(l) < i)) lines[i] = null; });
     return lines;
   }));
   // Keep one draft whole, so that it flows, and fill its gaps from the other.

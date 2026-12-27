@@ -28,7 +28,7 @@ function placeholder(ctx: BaseAudioContext, name: Sound): AudioBuffer {
 }
 
 /** How loud nature is: about 20 decibels behind the voice and the bowls. Heard if you listen for it. The four recordings differ, so each has its own level. */
-const NATURE: Record<Mood, number> = { settle: 0.45, lift: 0.7, focus: 0.55, ease: 0.8 };
+const NATURE: Record<Mood, number> = { glad: 0.65, even: 0.55, settle: 0.45, lift: 0.7, focus: 0.55, ease: 0.8 };
 
 /** The gain that brings a spoken line to one calm, clear level, measured on its words and not its pauses. */
 export function evenOut(buffer: Pick<AudioBuffer, "sampleRate" | "getChannelData">): number {
@@ -111,8 +111,8 @@ export class Player {
     })).then(() => undefined);
   }
 
-  /** On iPhone, "playback" keeps sound on when the ring switch is set to silent. */
-  mode(type: "playback" | "play-and-record") {
+  /** On iPhone, "playback" keeps sound on when the ring switch is set to silent, but it shuts the microphone out. "auto" lets it in. */
+  mode(type: "playback" | "auto") {
     const session = (navigator as { audioSession?: { type: string } }).audioSession;
     try { if (session) session.type = type; } catch { /* not supported */ }
   }

@@ -21,12 +21,16 @@ export const LINES: Record<Lang, Lines> = {
       lie: "Lie down comfortably, with your arms loose. Let your eyes close.",
     },
     greet: {
+      glad: "Good morning. A lovely way to begin. Let the sound join you.",
+      even: "Good morning. Nothing to chase just now. Simply listen.",
       settle: "Good morning. You're here now. Let the sound settle around you.",
       lift: "Good morning. No need to rush. Let the sound wake you gently.",
       focus: "Good morning. Before the day begins, this time is yours.",
       ease: "Good morning. Come as you are. Just rest with the sound.",
     },
     meet: {
+      glad: "You woke up feeling good. Rest in that for a while.",
+      even: "An ordinary morning is good too. Just be here.",
       settle: "A restless start is fine. There is nowhere to rush to.",
       lift: "Tired is fine. We will begin slowly.",
       focus: "A full day is waiting. It can wait five minutes.",
@@ -34,6 +38,8 @@ export const LINES: Record<Lang, Lines> = {
     },
     settle: "Let your shoulders drop, and feel the ground hold you.",
     intention: {
+      glad: "Today, share a little of this joy.",
+      even: "Today, notice one small good thing.",
       settle: "Today, one thing at a time.",
       lift: "Today, a gentle pace is enough.",
       focus: "Today, start with what matters most.",
@@ -54,12 +60,16 @@ export const LINES: Record<Lang, Lines> = {
       lie: "ಆರಾಮವಾಗಿ ಮಲಗಿ. ಕೈಗಳು ಸಡಿಲವಾಗಿರಲಿ. ಕಣ್ಣುಗಳು ಮುಚ್ಚಲಿ.",
     },
     greet: {
+      glad: "ಶುಭೋದಯ. ದಿನ ಚೆನ್ನಾಗಿ ಶುರುವಾಗಿದೆ. ಈ ನಾದವೂ ನಿಮ್ಮ ಜೊತೆಗಿರಲಿ.",
+      even: "ಶುಭೋದಯ. ಯಾವ ಆತುರವೂ ಇಲ್ಲ. ಈ ನಾದವನ್ನು ಸುಮ್ಮನೆ ಕೇಳಿ.",
       settle: "ಶುಭೋದಯ. ಈಗ ನೀವು ಇಲ್ಲಿದ್ದೀರಿ. ಈ ನಾದ ನಿಮ್ಮ ಸುತ್ತ ನೆಲೆಸಲಿ.",
       lift: "ಶುಭೋದಯ. ಆತುರ ಬೇಡ. ಈ ನಾದ ನಿಮ್ಮನ್ನು ಮೆಲ್ಲಗೆ ಎಚ್ಚರಿಸಲಿ.",
       focus: "ಶುಭೋದಯ. ದಿನ ಶುರುವಾಗುವ ಮುನ್ನ, ಈ ಸಮಯ ನಿಮ್ಮದು.",
       ease: "ಶುಭೋದಯ. ಇದ್ದ ಹಾಗೆಯೇ ಬನ್ನಿ. ಈ ನಾದದೊಂದಿಗೆ ಸುಮ್ಮನೆ ವಿಶ್ರಮಿಸಿ.",
     },
     meet: {
+      glad: "ಮನಸ್ಸು ಖುಷಿಯಾಗಿದೆ. ಆ ಖುಷಿಯಲ್ಲೇ ಸ್ವಲ್ಪ ಹೊತ್ತು ಇರಿ.",
+      even: "ಸಾಮಾನ್ಯ ಬೆಳಗ್ಗೆಯೂ ಚೆನ್ನಾಗಿಯೇ ಇರುತ್ತದೆ. ಹೀಗೇ ಸುಮ್ಮನೆ ಇರಿ.",
       settle: "ಮನಸ್ಸು ಚಡಪಡಿಸಿದರೂ ಪರವಾಗಿಲ್ಲ. ಎಲ್ಲಿಗೂ ಓಡಬೇಕಿಲ್ಲ.",
       lift: "ಆಯಾಸವಾಗಿದ್ದರೂ ಪರವಾಗಿಲ್ಲ. ನಿಧಾನವಾಗಿ ಶುರು ಮಾಡೋಣ.",
       focus: "ತುಂಬಾ ಕೆಲಸ ಕಾಯುತ್ತಿದೆ. ಐದು ನಿಮಿಷ ಕಾಯಲಿ.",
@@ -67,6 +77,8 @@ export const LINES: Record<Lang, Lines> = {
     },
     settle: "ಭುಜಗಳನ್ನು ಸಡಿಲಗೊಳಿಸಿ. ನೆಲ ನಿಮ್ಮನ್ನು ಹೊತ್ತಿದೆ ಎಂದು ಅನುಭವಿಸಿ.",
     intention: {
+      glad: "ಇವತ್ತು, ಈ ಖುಷಿಯನ್ನು ಯಾರ ಜೊತೆಗಾದರೂ ಹಂಚಿಕೊಳ್ಳಿ.",
+      even: "ಇವತ್ತು, ಒಂದು ಚಿಕ್ಕ ಒಳ್ಳೆಯ ವಿಷಯವನ್ನು ಗಮನಿಸಿ.",
       settle: "ಇವತ್ತು, ಒಂದೊಂದೇ ಕೆಲಸ.",
       lift: "ಇವತ್ತು, ನಿಧಾನವಾದರೂ ಸಾಕು.",
       focus: "ಇವತ್ತು, ಮುಖ್ಯವಾದದ್ದರಿಂದ ಶುರು ಮಾಡಿ.",
@@ -87,12 +99,16 @@ export const LINES: Record<Lang, Lines> = {
       lie: "आराम से लेट जाइए। बाँहों को ढीला छोड़ दीजिए। आँखें बंद होने दीजिए।",
     },
     greet: {
+      glad: "सुप्रभात। दिन की शुरुआत अच्छी हुई है। इस ध्वनि को भी साथ रहने दीजिए।",
+      even: "सुप्रभात। कहीं पहुँचने की जल्दी नहीं। बस इस ध्वनि को सुनिए।",
       settle: "सुप्रभात। अब आप यहाँ हैं। इस ध्वनि को अपने चारों ओर ठहरने दें।",
       lift: "सुप्रभात। कोई जल्दी नहीं। इस ध्वनि को आपको धीरे से जगाने दें।",
       focus: "सुप्रभात। दिन शुरू होने से पहले, यह समय आपका है।",
       ease: "सुप्रभात। जैसे हैं, वैसे ही आइए। बस इस ध्वनि के साथ ठहरिए।",
     },
     meet: {
+      glad: "आज मन खुश है। थोड़ी देर इसी खुशी में रहिए।",
+      even: "साधारण सुबह भी अच्छी होती है। बस यूँ ही रहिए।",
       settle: "मन बेचैन है, कोई बात नहीं। कहीं भागना नहीं है।",
       lift: "थकान है, कोई बात नहीं। हम धीरे-धीरे शुरू करेंगे।",
       focus: "बहुत काम इंतज़ार कर रहा है। वह पाँच मिनट रुक सकता है।",
@@ -100,6 +116,8 @@ export const LINES: Record<Lang, Lines> = {
     },
     settle: "कंधों को ढीला छोड़ें। महसूस करें कि ज़मीन आपको सँभाले हुए है।",
     intention: {
+      glad: "आज, यह खुशी किसी के साथ बाँटिए।",
+      even: "आज, एक छोटी अच्छी बात पर ध्यान दीजिए।",
       settle: "आज, एक समय में एक ही काम।",
       lift: "आज, धीमी चाल भी काफ़ी है।",
       focus: "आज, सबसे ज़रूरी काम से शुरू करें।",
@@ -120,12 +138,16 @@ export const LINES: Record<Lang, Lines> = {
       lie: "సౌకర్యంగా పడుకోండి. చేతులను వదులుగా ఉంచండి. కళ్ళు మూసుకోండి.",
     },
     greet: {
+      glad: "శుభోదయం. రోజు బాగా మొదలైంది. ఈ నాదం కూడా మీతో ఉండనివ్వండి.",
+      even: "శుభోదయం. తొందర ఏమీ లేదు. ఈ నాదాన్ని అలా వింటూ ఉండండి.",
       settle: "శుభోదయం. ఇప్పుడు మీరు ఇక్కడ ఉన్నారు. ఈ నాదం మీ చుట్టూ నెమ్మదిగా నిండనివ్వండి.",
       lift: "శుభోదయం. తొందర ఏమీ లేదు. ఈ నాదం మిమ్మల్ని మెల్లగా మేల్కొలపనివ్వండి.",
       focus: "శుభోదయం. రోజు మొదలయ్యే ముందు, ఈ సమయం మీది.",
       ease: "శుభోదయం. మీరు ఎలా ఉన్నారో అలాగే రండి. ఈ నాదంతో కాసేపు ఉండండి.",
     },
     meet: {
+      glad: "మనసు సంతోషంగా ఉంది. ఆ సంతోషంలోనే కాసేపు ఉండండి.",
+      even: "మామూలు ఉదయం కూడా మంచిదే. ఇలాగే హాయిగా ఉండండి.",
       settle: "మనసు అశాంతిగా ఉన్నా పర్వాలేదు. ఎక్కడికీ పరుగెత్తాల్సిన పని లేదు.",
       lift: "అలసటగా ఉన్నా పర్వాలేదు. నెమ్మదిగా మొదలుపెడదాం.",
       focus: "చాలా పని ఎదురుచూస్తోంది. అది ఐదు నిమిషాలు ఆగగలదు.",
@@ -133,6 +155,8 @@ export const LINES: Record<Lang, Lines> = {
     },
     settle: "భుజాలను వదులు చేయండి. నేల మిమ్మల్ని మోస్తోందని గమనించండి.",
     intention: {
+      glad: "ఈ రోజు, ఈ సంతోషాన్ని ఎవరితోనైనా పంచుకోండి.",
+      even: "ఈ రోజు, ఒక చిన్న మంచి విషయాన్ని గమనించండి.",
       settle: "ఈ రోజు, ఒక్కొక్క పని.",
       lift: "ఈ రోజు, నెమ్మదిగా నడిచినా చాలు.",
       focus: "ఈ రోజు, ముఖ్యమైన దానితో మొదలుపెట్టండి.",

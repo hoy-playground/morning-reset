@@ -25,6 +25,24 @@ const Mic = ({ size = 22 }: { size?: number }) => (
   </svg>
 );
 
+/** The listening circle. It grows with the voice, so people can see that they are heard. */
+export function Ear({ on, level }: { on: boolean; level: () => number }) {
+  const ear = useRef<HTMLDivElement>(null), now = useRef(level);
+  now.current = level;
+  useEffect(() => {
+    if (!on) return;
+    let frame = 0, shown = 0;
+    const draw = () => {
+      shown += (now.current() - shown) * 0.25;
+      ear.current?.style.setProperty("--loud", shown.toFixed(3));
+      frame = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(frame);
+  }, [on]);
+  return <div ref={ear} className={on ? "ear on" : "ear"}><i /><i /><i /><u /><div><Mic size={60} /></div></div>;
+}
+
 const LEAVES = [
   "M44 119C36 96 44 78 62 66C70 88 64 106 44 119Z", "M92 107C98 128 114 138 136 136C130 116 114 106 92 107Z",
   "M140 90C130 70 136 50 152 36C162 58 158 76 140 90Z", "M190 85C198 104 214 112 236 108C228 90 212 82 190 85Z",
@@ -44,7 +62,7 @@ export function App() {
   const [after, setAfter] = useState<Feeling | null>(null);
   const [breath, setBreath] = useState<Breath>("gentle");
   const [practice, setPractice] = useState<Practice>("bath");
-  const [followed, setFollowed] = useState(false);
+  const [followed, setFollowed] = useState(""); // what the person said, when they chose by voice
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const player = useRef<Player | null>(null);
@@ -79,9 +97,9 @@ export function App() {
   const go = (next: Screen) => () => { quiet(); setBusy(false); setMessage(""); setScreen(next); };
 
   /** The mood is known, so the sound bath is ready. The other practices are one tap away. */
-  const choose = (next: Mood, feltLow: boolean, words = "") => {
+  const choose = (next: Mood, feltLow: boolean, words = "", own = words) => {
     setPractice("bath");
-    setFollowed(!!words);
+    setFollowed(own);
     player.current ??= new Player(); // starts loading the bowls straight away
     player.current.mode("playback");
     said.current = words;
@@ -102,25 +120,26 @@ export function App() {
     // Created during the tap, so sound is allowed later without another one.
     const p = player.current ?? new Player(), r = new Recorder();
     player.current = p; recorder.current = r;
-    p.mode("play-and-record");
+    p.mode("auto");
     setMessage(""); setBusy(false); setScreen("listen");
-    const giveUp = () => { if (recorder.current !== r) return; quiet(); setBusy(false); setMessage(t.unclear); setScreen("home"); };
+    const giveUp = (why = t.unclear) => { if (recorder.current !== r) return; quiet(); setBusy(false); setMessage(why); setScreen("home"); };
     try {
-      const audio = await r.record(p.ctx);
+      const answer = await r.record();
       if (recorder.current !== r) return;
-      if (!audio) return giveUp();
+      if ("none" in answer) return giveUp(answer.none === "blocked" ? t.micBlocked : t.micQuiet);
       setBusy(true);
       const form = new FormData();
-      form.set("audio", audio); form.set("lang", lang);
+      form.set("audio", answer.audio); form.set("lang", lang);
       const res = await fetch("/api/listen", { method: "POST", body: form, signal: AbortSignal.timeout(30_000) });
-      const heard = res.ok ? await res.json() : null;
+      if (!res.ok) return giveUp(t.micDown);
+      const heard = await res.json();
       if (recorder.current !== r) return;
       if (heard?.distress) { quiet(); setBusy(false); setScreen("help"); return; }
       if (!heard?.mood) return giveUp();
       recorder.current = null; setBusy(false);
       if (heard.lang !== lang) update({ lang: heard.lang });
-      choose(heard.mood, heard.mood === "ease", heard.said);
-    } catch { giveUp(); }
+      choose(heard.mood, heard.mood === "ease", heard.said, heard.own);
+    } catch { giveUp(t.micDown); }
   };
 
   const finish = (whole: boolean) => {
@@ -192,7 +211,7 @@ export function App() {
     <main className="page">
       <Air />
       {back()}
-      <div className={busy ? "ear" : "ear on"}><i /><i /><i /><div><Mic size={60} /></div></div>
+      <Ear on={!busy} level={() => recorder.current?.level ?? 0} />
       <h1 className="h-centre" aria-live="polite">{busy ? t.moment : t.hear}</h1>
       <p className="ask centre">{t.ask}</p>
       <div className="foot"><button className="solid" disabled={busy} onClick={() => recorder.current?.finish()}>{t.done}</button></div>
@@ -235,6 +254,7 @@ export function App() {
       <Backdrop mood={mood} />
       {practice === "bath" ? back() : <button className="back" onClick={() => setScreen("choose")}>{t.back}</button>}
       {followed && languages}
+      {followed && <p className="heard">“{roman ? byRule(followed, lang) : followed}” → {t[mood]}</p>}
       {practice === "bath" ? (
         <div className="offer main"><SoundArt /><span><b>{t.resetName}</b><small>{t.mins.replace("{n}", "5")}</small></span></div>
       ) : (

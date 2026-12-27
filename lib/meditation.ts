@@ -4,7 +4,7 @@ import { PLAN, SINGLE } from "./config.ts";
 export const STYLES = ["breath", "body", "kindness", "gratitude"] as const;
 export type Style = (typeof STYLES)[number];
 export const isStyle = (x: unknown): x is Style => STYLES.includes(x as Style);
-export const SUGGEST: Record<Mood, Style> = { settle: "body", lift: "gratitude", focus: "breath", ease: "kindness" };
+export const SUGGEST: Record<Mood, Style> = { glad: "gratitude", even: "breath", settle: "body", lift: "gratitude", focus: "breath", ease: "kindness" };
 
 export const SHORTEST = 3, LONGEST = 10, SITS_EACH = 3;
 /** Practice grows by itself: one more minute after every three finished sittings. */

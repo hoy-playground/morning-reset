@@ -1,7 +1,8 @@
 import type { Mood } from "../lib/config.ts";
 
-// Four places, one for each mood. Each is painted well past the edges, so it fills phones of any shape.
+// Six places, one for each mood. Each is painted well past the edges, so it fills phones of any shape.
 const SKY: Record<Mood, [string, string, string]> = {
+  glad: ["#3A2A3D", "#B8646A", "#FFCE8E"], even: ["#223240", "#6D8B9B", "#EBD3B4"],
   settle: ["#14201D", "#33504A", "#B07F5C"], lift: ["#3A3A22", "#8A7436", "#F0C06A"],
   focus: ["#26363B", "#6E8486", "#E8C493"], ease: ["#2A1D16", "#3F2A1D", "#4A3120"],
 };
@@ -88,7 +89,58 @@ function LampRoom() {
   );
 }
 
-const PLACE: Record<Mood, () => React.JSX.Element> = { settle: River, lift: Forest, focus: Courtyard, ease: LampRoom };
+/** Rows of marigolds, with the sun coming up behind the hills. */
+function Garden() {
+  const bloom = (x: number, y: number, r: number, i: number) => (
+    <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
+      <path d={`M0 0C${i % 2 ? 4 : -4} ${r * 2} 0 ${r * 4} ${i % 2 ? -3 : 3} ${r * 7}`} fill="none" stroke="#3F5230" strokeWidth={r * 0.28} />
+      <path d={`M0 ${r * 3}C${r * 1.4} ${r * 2.2} ${r * 2.2} ${r * 2.6} ${r * 2.7} ${r * 3.4}C${r * 1.6} ${r * 3.8} ${r * 0.7} ${r * 3.7} 0 ${r * 3}Z`} fill="#4F6A3A" transform={i % 2 ? "scale(-1 1)" : undefined} />
+      <circle r={r} fill={["#EE8E22", "#F6B133", "#E46F1C"][i % 3]} stroke={["#F9B04A", "#FFD36B", "#F39436"][i % 3]} strokeWidth={r * 0.42} strokeDasharray={`${r * 0.44} ${r * 0.2}`} />
+      <circle r={r * 0.58} fill="none" stroke={["#D9761A", "#E39A22", "#CC5C16"][i % 3]} strokeWidth={r * 0.26} strokeDasharray={`${r * 0.34} ${r * 0.18}`} /><circle r={r * 0.24} fill="#B9560F" />
+    </g>
+  );
+  return (
+    <>
+      <circle cx="195" cy="196" r="210" fill="url(#lamp)" /><circle cx="195" cy="196" r="44" fill="#FFF0C4" opacity=".95" />
+      <path d="M-300 226C-190 178 -90 206 10 186C90 170 150 214 230 200C320 184 380 160 470 190C560 214 620 190 700 210V300H-300Z" fill="#7D4550" />
+      <path d="M-300 246C-150 214 -40 244 70 226C180 210 260 244 370 228C480 212 590 240 700 226V320H-300Z" fill="#5B3543" />
+      <path d="M-300 262H700V360H-300Z" fill="#3E3A2A" />
+      {Array.from({ length: 21 }, (_, i) => bloom(-218 + i * 41, 262 + (i % 3) * 3, 6, i + 1))}
+      {Array.from({ length: 13 }, (_, i) => bloom(-230 + i * 71, 284 + (i % 2) * 7, 11, i))}
+      {[[96, 118, 0], [292, 96, 3], [330, 214, 6]].map(([x, y, wait]) => (
+        <g key={x} transform={`translate(${x} ${y})`}><g className="branch" style={{ animationDelay: `-${wait}s` }}>
+          <path d="M0 0C-4 -13 -17 -15 -18 -6C-18 2 -8 4 0 0ZM0 0C4 -13 17 -15 18 -6C18 2 8 4 0 0Z" fill="#FFE3B8" /><path d="M0 0C-7 3 -10 10 -5 12C-1 12 0 6 0 0ZM0 0C7 3 10 10 5 12C1 12 0 6 0 0Z" fill="#F7B98C" /><path d="M0 -5V9" stroke="#5B3543" strokeWidth="2" strokeLinecap="round" />
+        </g></g>
+      ))}
+    </>
+  );
+}
+
+/** A quiet beach at first light, with coconut palms on either side. */
+function Shore() {
+  const frond = (turn: number) => <path key={turn} d="M0 0C22 -20 52 -20 78 4C54 -4 26 -2 0 0Z" transform={`rotate(${turn})`} />;
+  return (
+    <>
+      <circle cx="195" cy="222" r="190" fill="url(#lamp)" opacity=".8" /><circle cx="195" cy="222" r="26" fill="#FFF3D6" opacity=".9" />
+      <g fill="#FFFFFF" opacity=".16"><ellipse className="cloud" cx="110" cy="92" rx="92" ry="9" /><ellipse className="cloud far" cx="300" cy="132" rx="74" ry="7" /></g>
+      <rect x="-300" y="222" width="1000" height="140" fill="#41687A" /><path d="M150 222H240L286 300H104Z" fill="#F4D9B0" opacity=".2" />
+      <g transform="translate(286 220)"><path d="M-17 0H17C13 7 -12 7 -17 0Z" fill="#22323D" /><path d="M0 -2V-26C10 -20 13 -10 12 -2Z" fill="#E9DDC6" /></g>
+      {[[200, 234, 120], [70, 243, 90], [320, 247, 96], [180, 257, 150], [20, 268, 120], [360, 271, 130]].map(([x, y, w], i) => (
+        <path key={i} className="shimmer" opacity=".5" style={{ animationDelay: `-${i * 1.4}s` }} d={`M${x - w / 2} ${y}Q${x - w / 4} ${y - 4} ${x} ${y}T${x + w / 2} ${y}`} fill="none" stroke="#F3E9D4" strokeWidth="1.8" strokeLinecap="round" />
+      ))}
+      <path d="M-300 292C-200 276 -100 300 0 286C110 272 210 302 320 286C430 272 560 298 700 282V360H-300Z" fill="#E9E2D2" opacity=".55" />
+      <path d="M-300 300C-200 284 -100 308 0 294C110 280 210 310 320 294C430 280 560 306 700 290V360H-300Z" fill="#7A6B58" />
+      {[0, 1].map((side) => (
+        <g key={side} transform={side ? "translate(390 0) scale(-1 1)" : undefined}>
+          <path d="M-26 330C-20 240 -8 160 24 92" fill="none" stroke="#2B2A26" strokeWidth="9" strokeLinecap="round" />
+          <g transform="translate(24 92)"><g className={side ? "branch late" : "branch"} fill="#26382F">{[-62, -28, 6, 40, 124, 158, 196, 232].map(frond)}</g><circle cx="-4" cy="8" r="5.5" fill="#4A3524" /><circle cx="7" cy="9" r="5.5" fill="#3E2C1E" /></g>
+        </g>
+      ))}
+    </>
+  );
+}
+
+const PLACE: Record<Mood, () => React.JSX.Element> = { glad: Garden, even: Shore, settle: River, lift: Forest, focus: Courtyard, ease: LampRoom };
 
 export function Place({ mood, ground }: { mood: Mood; ground: string }) {
   const [top, middle, low] = SKY[mood], Picture = PLACE[mood];

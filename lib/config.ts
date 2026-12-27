@@ -1,6 +1,6 @@
 export const LANGS = ["kn", "hi", "te", "en"] as const;
 export type Lang = (typeof LANGS)[number];
-export const MOODS = ["settle", "lift", "focus", "ease"] as const;
+export const MOODS = ["glad", "even", "settle", "lift", "focus", "ease"] as const;
 export type Mood = (typeof MOODS)[number];
 
 export const LANG_CODE: Record<Lang, string> = { kn: "kn-IN", hi: "hi-IN", te: "te-IN", en: "en-IN" };
@@ -29,6 +29,10 @@ export type MoodPlan = {
 };
 
 export const PLAN: Record<Mood, MoodPlan> = {
+  glad: { color: "#A8584F", deep: "#2F1F27", shape: "52% 48% 50% 50% / 50% 46% 54% 50%", inhale: 4, exhale: 6, opening: "mid",
+    bath: [[1, "mid", 0.7], [12, "high", 0.4], [30, "mid", 0.7], [41, "high", 0.4], [58, "mid", 0.6]] },
+  even: { color: "#3F6475", deep: "#1A2831", shape: "50% 50% 52% 48% / 48% 52% 48% 52%", inhale: 5, exhale: 7, opening: "low",
+    bath: [[1, "low", 0.7], [20, "low", 0.6], [34, "low", 0.7], [53, "mid", 0.5]] },
   settle: { color: "#55704A", deep: "#1E2C22", shape: "54% 46% 48% 52% / 48% 54% 46% 52%", inhale: 5, exhale: 7, opening: "low",
     bath: [[1, "low", 0.8], [19, "low", 0.7], [37, "mid", 0.5], [54, "low", 0.6]] },
   lift: { color: "#9A5235", deep: "#38261B", shape: "46% 54% 53% 47% / 54% 47% 53% 46%", inhale: 4, exhale: 6, opening: "mid",
@@ -92,6 +96,8 @@ export const PAN = [0, -0.45, 0.45, -0.65, 0.65, -0.75, 0.75];
 
 // Measured from the recordings, in seconds from the start of each one.
 const BATH_STRIKES: Record<Mood, [number, number][]> = {
+  glad: [[1, 3], [6.7, 5], [12, 6], [18.7, 4], [24.3, 5], [30.1, 3], [35.4, 4], [40.7, 6], [46.7, 5], [51.9, 3], [57.6, 4], [63.5, 2], [68.2, 1]],
+  even: [[1, 1], [12.1, 3], [19.8, 2], [27.1, 4], [34.2, 0], [41.1, 1], [47.1, 5], [52.5, 1], [59.1, 2], [64.4, 3], [70, 1]],
   settle: [[0, 1], [12, 2], [20.2, 3], [28.7, 4], [36.7, 5], [42.9, 6], [49.8, 5], [55.9, 4], [62.1, 3], [68.1, 2]],
   focus: [[2.5, 4], [10.5, 5], [16.7, 6], [23.5, 5], [29.6, 4], [35.9, 3], [41.9, 2], [47.7, 1], [53.3, 0], [61.1, 1], [68, 2]],
   lift: [[2.5, 4], [8.8, 3], [14.8, 2], [20.6, 1], [26.2, 0], [34, 1], [40.9, 2], [46.5, 3], [53, 4], [59.3, 5], [65.4, 6]],

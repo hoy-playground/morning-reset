@@ -10,14 +10,16 @@ Morning Reset is a five-minute, eyes-closed morning ritual in Kannada, Hindi, Te
 
 **Done means:** a first-time user opens a link on a phone, agrees to the short notice, taps or says a mood, closes their eyes and finishes a full session without touching the screen again.
 
-**Look:** earth and leaf. Moods are arched windows into four places (a river at dusk, a forest at first light, a courtyard, a lamp-lit room) on a screen of early light and leaf shadows; the chosen place then fills the steps before and after the session; before a session, people choose to sit or lie down; the session is dark, with a figure in that position among seven bowls that glow and ripple as they are struck, and a soft light that follows the breath. `design-reference.html` holds every screen, colour and line of text. The line “Morning Reset by Align Wellness” appears above the greeting on the first-visit and mood screens, in English in every language.
+**Look:** earth and leaf. Moods are arched windows into six places (a marigold garden at sunrise, a quiet beach, a river at dusk, a forest at first light, a courtyard, a lamp-lit room) on a screen of early light and leaf shadows; the chosen place then fills the steps before and after the session; before a session, people choose to sit or lie down; the session is dark, with a figure in that position among seven bowls that glow and ripple as they are struck, and a soft light that follows the breath. `design-reference.html` holds every screen, colour and line of text. The line “Morning Reset by Align Wellness” appears above the greeting on the first-visit and mood screens, in English in every language.
 
 ## The five-minute session
 
-The first screen asks “How did you wake up today?” and shows four large mood buttons. Tapping one starts the session. A microphone button below them, “Or say it”, lets people answer in their own words.
+The first screen asks “How did you wake up today?” and shows six mood buttons. Tapping one starts the session. A microphone button below them, “Or say it”, lets people answer in their own words.
 
 | Button | Session mood | Breathing (in / out) | Bowls |
 | --- | --- | --- | --- |
+| Feeling good | Glad | 4 s / 6 s, 12 rounds | Mid and high, playful |
+| Just okay | Even | 5 s / 7 s, 10 rounds | Low and mid, widely spaced |
 | Restless | Settle | 5 s / 7 s, 10 rounds | Low, sparse |
 | Tired | Lift | 4 s / 6 s, 12 rounds | Mid and high, brighter |
 | Busy day ahead | Focus | 4 s / 6 s, 12 rounds | Mid and high, evenly spaced |
@@ -56,7 +58,7 @@ Anyone who doesn’t want to choose can tap a small “Just start” link, which
 
 1. The first tap on the microphone shows the voice consent screen. Later taps skip it.
 2. The app records for up to 15 seconds and stops on silence or on “Done”. No bowls play while it listens.
-3. Saaras turns the speech into text, and Prism picks one of the four moods.
+3. Saaras turns the speech into text, and Prism picks one of the six moods.
 4. The session starts, and the guide’s first line reflects what the person said.
 
 If the app can’t tell the mood, or hears nothing, it returns to the mood buttons. If Prism flags distress, no session starts and the help screen opens.
@@ -67,9 +69,9 @@ Build one excellent session, not a library.
 
 **Must have**
 
-- Phone web app with four mood buttons, an optional microphone and a language switch: Kannada, Hindi, Telugu, English
+- Phone web app with six mood buttons, an optional microphone and a language switch: Kannada, Hindi, Telugu, English
 - New guide lines each morning, based on mood and weekday
-- Four session moods: settle, lift, focus, ease
+- Six session moods: glad, even, settle, lift, focus, ease
 - Real bowl recordings mixed under the voice
 - Streak and end-of-session answer, stored on the phone
 - One real person’s cloned voice as the guide, used with permission, in all four languages, with a Bulbul voice as backup
@@ -92,13 +94,13 @@ The sound bath is always the main path. Breathing exercises and guided meditatio
 
 | Failure | What happens |
 | --- | --- |
-| Microphone refused, or speech not understood | Return to the mood buttons |
+| Microphone refused or silent, Sarvam unreachable, or speech not understood | Return to the mood buttons, with a message that says which |
 | Any Sarvam call fails, or lines are not ready by 0:40 | Use the pre-made lines for the chosen mood |
 | Network drops mid-session | Continue from audio already on the phone |
 
 ## Sound library
 
-All sounds come from one recording made by the Align Wellness practitioner. Each mood has its own 75-second stretch of continuous playing for the sound bath, with no speech in it. Four single strikes serve the opening, the breathing and the close.
+All sounds come from one recording made by the Align Wellness practitioner. Four moods have their own 75-second stretch of continuous playing for the sound bath, with no speech in it. The glad and even moods use strikes from the same stretch, arranged into new sequences. Four single strikes serve the opening, the breathing and the close.
 
 ## Architecture
 

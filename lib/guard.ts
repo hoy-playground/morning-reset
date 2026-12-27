@@ -28,6 +28,19 @@ const FAMILIAR: Partial<Record<Lang, RegExp>> = {
   te: /(^|\s)(నువ్వు|నీవు|నీ|నీకు|నిన్ను|నీలో)(?=\s|$)|(చెయ్యి|ఉండు|గమనించు|తలచుకో|వదిలెయ్)(?=[.!])/,
 };
 
+// The same limits, checked in the language itself, so safety never rests on a translation alone.
+const NATIVE: Partial<Record<Lang, RegExp>> = {
+  kn: /ಚಿಕಿತ್ಸೆ|ಔಷಧ|ರೋಗ|ಕಾಯಿಲೆ|ಗುಣವಾಗ|ಗುಣಪಡಿಸ|ಖಿನ್ನತೆ|ಆತಂಕ|ಕಣ್ಣು\S*\s+(\S+\s+)?ತೆರೆ|ಎದ್ದೇಳ|ಎದ್ದು|ಉಸಿರು\S*\s+(ಹಿಡಿ|ತಡೆ|ಬಿಗಿ)/,
+  hi: /इलाज|उपचार|दवा|बीमार|रोग|अवसाद|चिंता विकार|आँखें?\s+(\S+\s+)?खोल|उठिए|उठ जाइए|खड़े हो|साँस\S*\s+(को\s+)?रोक/,
+  te: /చికిత్స|మందుల|వ్యాధి|జబ్బు|నయం|డిప్రెషన్|కళ్ళు\s+(\S+\s+)?తెర|లేవండి|లేచి|శ్వాస\S*\s+(ఆప|బిగ)/,
+};
+/** True if a line written by the model keeps to our limits in its own language. */
+export const keepsLimits = (line: string, lang: Lang) => (lang === "en" ? lineIsSafe(line, 26) : !NATIVE[lang]!.test(line));
+// Signs that a translation went wrong, so it can't vouch for the line.
+const RUDE = /\b(bitch\w*|bastard\w*|damn\w*|shit\w*|fuck\w*|idiot\w*|stupid\w*|ugly|kill\w*|die|dead|death|blood\w*|surger\w*|sex\w*|naked)\b/i;
+/** True if a translation reads as clean English: no rude words, and no letters left over from another script. */
+export const readsClean = (english: string) => !RUDE.test(english) && !/[^\u0000-\u024F\u2010-\u2026]/.test(english);
+
 /** True if a line is short, respectful and wholly in the script of its language. */
 export function lineFits(line: unknown, lang: Lang, maxWords = 14, maxLetters = 130): line is string {
   if (typeof line !== "string") return false;

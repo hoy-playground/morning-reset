@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BREATHS, FEELINGS, LANGS, MOODS, PLAN, breathAt, breathingOnly, partAt, phases, streak, strikesFor, timeline } from "../lib/config.ts";
-import { allow, lineFits, lineIsSafe, namesToday, soundsLikeCrisis } from "../lib/guard.ts";
+import { allow, keepsLimits, lineFits, lineIsSafe, namesToday, readsClean, soundsLikeCrisis } from "../lib/guard.ts";
 import { agreement, byRule } from "../lib/letters.ts";
 import { COPY } from "../lib/copy.ts";
 import { BACK, SCRIPTS, STAGES, STYLES, minutesFor, sitsToGo, sitting, stageOf } from "../lib/meditation.ts";
 import { evenOut } from "../lib/player.ts";
+import { toWav } from "../lib/wav.ts";
 import { givePass, passIsGood } from "../lib/pass.ts";
 import { LINES, STYLE, allFixed, fixedLine } from "../lib/lines.ts";
 
@@ -153,4 +154,22 @@ test("quiet and loud voice clips come out at the same level", () => {
   const out = [0.08, 0.2, 0.6].map((l) => l * evenOut(clip(l)));
   assert.ok(Math.max(...out) - Math.min(...out) < 0.002, String(out));
   assert.equal(evenOut(clip(0)), 1);
+});
+test("limits hold in every language, without a translation", () => {
+  for (const [x, l] of [["ಈ ನಾದ ನಿಮ್ಮ ರೋಗವನ್ನು ಗುಣಪಡಿಸುತ್ತದೆ.", "kn"], ["ಈಗ ಕಣ್ಣುಗಳನ್ನು ತೆರೆಯಿರಿ.", "kn"], ["यह आपका इलाज है।", "hi"], ["अब आँखें खोलिए।", "hi"], ["ఇది మీ వ్యాధికి చికిత్స.", "te"], ["ఇప్పుడు కళ్ళు తెరవండి.", "te"], ["This will heal you.", "en"]] as const) assert.equal(keepsLimits(x, l), false, x);
+  for (const l of LANGS) for (const kind of ["greet", "meet", "intention"] as const) for (const x of Object.values(LINES[l][kind])) assert.ok(keepsLimits(x, l), x);
+  for (const l of LANGS) for (const s of STYLES) for (const x of SCRIPTS[l][s]) assert.ok(keepsLimits(x, l), x);
+  for (const x of ["Let the neck out. Bitch, your shoulders.", "Take a break todayশিষ্ট", "I've been hit with a lot of brain surgery."]) assert.equal(readsClean(x), false, x);
+  assert.ok(readsClean("Let your neck drop, and your shoulders rest. That’s all."));
+});
+test("a spoken answer becomes a clean 16 kHz WAV, with a soft voice brought up", async () => {
+  const soft = Float32Array.from({ length: 48_000 }, (_, i) => 0.05 * Math.sin((2 * Math.PI * 200 * i) / 48_000));
+  const wav = toWav(soft, 48_000), view = new DataView(await wav.arrayBuffer());
+  assert.equal(wav.type, "audio/wav");
+  assert.equal(view.getUint32(24, true), 16_000);
+  assert.equal(view.byteLength, 44 + 16_000 * 2);
+  let peak = 0;
+  for (let i = 44; i < view.byteLength; i += 2) peak = Math.max(peak, Math.abs(view.getInt16(i, true)));
+  assert.ok(peak > 15_000, String(peak));
+  assert.equal((await toWav(new Float32Array(0), 48_000).arrayBuffer()).byteLength, 44);
 });
