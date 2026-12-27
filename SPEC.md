@@ -86,7 +86,7 @@ Build one excellent session, not a library.
 
 **Guided meditation**
 
-After the mood, people choose the five-minute breathing and sound bath or a guided meditation: breath awareness, body scan, loving-kindness or gratitude, with one suggested for each mood. It lasts 3 minutes at first and grows by one minute after every three finished sittings, up to 10. Nature plays throughout, with one bowl to begin and one to end. Sarvam 105B writes every step, in six fixed stages; Mayura and Prism check them; and a fixed line covers any that fail. The closing words are always fixed.
+The sound bath is always the main path. Breathing exercises and guided meditations are under More practices: breath awareness, body scan, loving-kindness or gratitude, with one suggested for each mood. It lasts 3 minutes at first and grows by one minute after every three finished sittings, up to 10. Nature plays throughout, with one bowl to begin and one to end. Sarvam 105B writes every step, in six fixed stages; Mayura and Prism check them; and a fixed line covers any that fail. The closing words are always fixed.
 
 **If something fails, the session still plays**
 

@@ -58,7 +58,7 @@ export const Backdrop = ({ mood, bowls = false }: { mood: Mood; bowls?: boolean 
   <svg className="air" viewBox="0 -190 390 844" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs>
       <Brass />
-      <linearGradient id="veil" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={PLAN[mood].deep} stopOpacity=".78" /><stop offset=".3" stopColor={PLAN[mood].deep} stopOpacity=".5" /><stop offset=".55" stopColor={PLAN[mood].deep} stopOpacity=".12" /><stop offset="1" stopColor={PLAN[mood].deep} stopOpacity="0" /></linearGradient>
+      <linearGradient id="veil" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={PLAN[mood].deep} stopOpacity=".78" /><stop offset=".3" stopColor={PLAN[mood].deep} stopOpacity=".7" /><stop offset=".6" stopColor={PLAN[mood].deep} stopOpacity=".45" /><stop offset="1" stopColor={PLAN[mood].deep} stopOpacity="0" /></linearGradient>
       <radialGradient id="pool"><stop offset="0" stopColor="#F0C27A" stopOpacity=".5" /><stop offset=".5" stopColor={PLAN[mood].color} stopOpacity=".55" /><stop offset="1" stopColor={PLAN[mood].color} stopOpacity="0" /></radialGradient>
     </defs>
     <Place mood={mood} ground={PLAN[mood].deep} />

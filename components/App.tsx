@@ -78,14 +78,14 @@ export function App() {
   const quiet = () => { recorder.current?.cancel(); recorder.current = null; player.current?.stop(); player.current = null; };
   const go = (next: Screen) => () => { quiet(); setBusy(false); setMessage(""); setScreen(next); };
 
-  /** The mood is known; now offer the sound bath or a meditation. "Just start" skips the question. */
-  const choose = (next: Mood, feltLow: boolean, words = "", ask = true) => {
+  /** The mood is known, so the sound bath is ready. The other practices are one tap away. */
+  const choose = (next: Mood, feltLow: boolean, words = "") => {
     setPractice("bath");
     setFollowed(!!words);
     player.current ??= new Player(); // starts loading the bowls straight away
     player.current.mode("playback");
     said.current = words;
-    setMood(next); setLow(feltLow); setAfter(null); setBreath("gentle"); setMessage(""); setScreen(ask ? "choose" : "pose");
+    setMood(next); setLow(feltLow); setAfter(null); setBreath("gentle"); setMessage(""); setScreen("pose");
   };
   const begin = (how: Pose) => {
     const p = player.current ?? new Player();
@@ -135,10 +135,8 @@ export function App() {
   const languages = (
     <nav className="langs" aria-label="Language">
       {LANGS.map((l) => <button key={l} lang={l} aria-pressed={l === lang} onClick={() => { setMessage(""); update({ lang: l }); }}>{LANG_NAME[l]}</button>)}
+      {lang !== "en" && <button className="abc" lang="en" title={`Show ${LANG_ENGLISH[lang]} in English letters`} aria-label={`Show ${LANG_ENGLISH[lang]} in English letters`} aria-pressed={saved.roman} onClick={() => update({ roman: !saved.roman })}>Abc</button>}
     </nav>
-  );
-  const script = lang !== "en" && (
-    <button className="script" lang="en" aria-pressed={saved.roman} onClick={() => update({ roman: !saved.roman })}>Show {LANG_ENGLISH[lang]} in English letters</button>
   );
   const brand = <p className="brand" lang="en"><b>Morning Reset</b> by Align Wellness</p>;
   const back = (to: Screen = "home") => <button className="back" onClick={go(saved.agreed ? to : "welcome")}>{t.back}</button>;
@@ -148,7 +146,7 @@ export function App() {
   if (screen === "welcome") return (
     <main className="page">
       <Air />
-      {languages}{script}{brand}
+      {languages}{brand}
       <Welcome />
       <h1 className="h-first">{t.first}</h1>
       <div className="points"><p><b>{t.s4}</b></p><p>{t.s1}</p><p>{t.s2}</p><p>{t.s3}</p><p>{t.data}</p></div>
@@ -164,7 +162,7 @@ export function App() {
   if (screen === "home") return (
     <main className="page">
       <Air />
-      {languages}{script}{brand}
+      {languages}{brand}
       <h1 className="h-home">{t.hello}</h1>
       <p className="ask">{t.ask}</p>
       <p className="message" role="status">{message}</p>
@@ -172,7 +170,7 @@ export function App() {
         {MOODS.map((m) => <button key={m} style={{ "--deep": PLAN[m].deep } as React.CSSProperties} onClick={() => choose(m, m === "ease")}><View mood={m} /><span>{t[m]}</span></button>)}
       </div>
       <button className="outline" onClick={() => (saved.voice ? void listen() : setScreen("voice"))}><Mic /><span>{t.say}</span></button>
-      <button className="link" onClick={() => choose("ease", false, "", false)}>{t.just}</button>
+      <button className="link" onClick={() => choose("ease", false)}>{t.just}</button>
       <div className="foot centre"><button className="quiet" onClick={go("safety")}>{t.before}</button>{talk}</div>
     </main>
   );
@@ -208,13 +206,8 @@ export function App() {
     return (
       <main className="page night">
         <Backdrop mood={mood} />
-        {back()}
-        {followed && languages}
-        <h1 className="h-inner">{t.choose}</h1>
-        <button className="offer" onClick={pick("bath")}>
-          <SoundArt />
-          <span><b>{t.resetName}</b><small>{length(5)}</small></span>
-        </button>
+        <button className="back" onClick={() => { setPractice("bath"); setBreath("gentle"); setScreen("pose"); }}>{t.back}</button>
+        <h1 className="h-inner">{t.more}</h1>
         <section className="offer sit">
           <h2>{t.breathName}</h2>
           <p>{length(3)}</p>
@@ -239,23 +232,21 @@ export function App() {
     const names: Record<Practice, string> = { bath: t.resetName, breathing: t[breath], breath: t.sBreath, body: t.sBody, kindness: t.sKindness, gratitude: t.sGratitude };
     return (
     <main className="page night">
-      <Backdrop mood={mood} bowls={practice === "bath"} />
-      <button className="back" onClick={() => setScreen("choose")}>{t.back}</button>
-      <p className={`chosen style-${practice === "breathing" ? breath : practice}`}>
-        {practice === "bath" ? <SoundArt /> : practice === "breathing" ? <BreathArt box={breath === "box"} /> : <StyleArt style={practice} />}
-        <b>{names[practice]}</b><small>{t.mins.replace("{n}", String(practice === "bath" ? 5 : practice === "breathing" ? 3 : minutes))}</small>
-      </p>
+      <Backdrop mood={mood} />
+      {practice === "bath" ? back() : <button className="back" onClick={() => setScreen("choose")}>{t.back}</button>}
+      {followed && languages}
+      {practice === "bath" ? (
+        <div className="offer main"><SoundArt /><span><b>{t.resetName}</b><small>{t.mins.replace("{n}", "5")}</small></span></div>
+      ) : (
+        <p className={`chosen style-${practice === "breathing" ? breath : practice}`}>
+          {practice === "breathing" ? <BreathArt box={breath === "box"} /> : <StyleArt style={practice} />}
+          <b>{names[practice]}</b><small>{t.mins.replace("{n}", String(practice === "breathing" ? 3 : minutes))}</small>
+        </p>
+      )}
       <h1 className="h-pose">{t.poseTitle}</h1>
       <p className="ask">{t.poseBody}</p>
-      <p className="phones"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 15v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="2" /><rect x="17" y="14" width="4" height="6" rx="2" /></svg><span>{t.phones} <button onClick={() => void player.current?.test()}>{t.test}</button></span></p>
-      {practice === "bath" && <div className="breaths">
-        {BREATHS.map((b) => (
-          <button key={b} aria-pressed={b === breath} onClick={() => setBreath(b)}>
-            <b>{t[b]}</b><small>{b === "box" ? "4 · 4 · 4 · 4" : `${PLAN[mood].inhale} · ${PLAN[mood].exhale}  ${t.suggested}`}</small>
-          </button>
-        ))}
-      </div>}
-      {(practice === "bath" || practice === "breathing") && breath === "box" && <p className="caution" role="status">{t.boxNote}</p>}
+      <p className="phones"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 15v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="2" /><rect x="17" y="14" width="4" height="6" rx="2" /></svg><span><b>{t.phones}</b><button onClick={() => void player.current?.test()}>{t.test}</button></span></p>
+      {practice === "breathing" && breath === "box" && <p className="caution" role="status">{t.boxNote}</p>}
       <div className="poses" style={{ "--deep": PLAN[mood].deep } as React.CSSProperties}>
         {(["sit", "lie"] as const).map((how) => (
           <button key={how} onClick={() => begin(how)}>
@@ -267,6 +258,7 @@ export function App() {
           </button>
         ))}
       </div>
+      {practice === "bath" && <button className="more" onClick={() => setScreen("choose")}>{t.more}</button>}
     </main>
   );
   }

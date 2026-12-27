@@ -21,6 +21,7 @@ All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 
 ## Built to be calm and careful
 
+- **Two taps to begin.** Say how you woke up, then sit or lie down, and the sound bath starts. Breathing exercises and meditations are under More practices.
 - **Sit or lie down.** People choose how to rest, and the guide settles them into that position.
 - **A sound bath you can see.** Seven bowls surround a resting figure. Each one glows and ripples when it is struck, timed to the real recordings.
 - **Guided meditation that grows with you.** Breath awareness, body scan, loving-kindness or gratitude. It starts at 3 minutes and adds one after every three finished sittings, up to 10. Sarvam writes the whole script fresh each time. Add `?minutes=10` to the address to preview a long one.
@@ -31,7 +32,7 @@ All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 - **Made for closed eyes.** The screen darkens once the breathing is under way. A tap brings it back.
 - **Read it your way.** Kannada, Hindi and Telugu can all be shown in English letters.
 - **It always finishes.** The whole session is scheduled on the phone at the start. If Sarvam or the internet fails, it carries on with fixed lines.
-- **Code sets the breathing, not AI.** Two minutes of gentle breaths, with no holds. Box breathing (4 · 4 · 4 · 4) is there for those who choose it, with a caution, and is never suggested.
+- **Code sets the breathing, not AI.** Two minutes of gentle breaths, with no holds. Box breathing (4 · 4 · 4 · 4) is under More practices, with a caution, and is never suggested.
 - **Nature breathes with you.** No bowls play during the breathing. A breeze and the sounds of the place rise on the inhale and fall on the exhale.
 - **Every practice has its own picture.** Box breathing follows a square, gentle breathing opens a flower, and each meditation has its own: drifting air, a light that scans the body, a lotus, or lamps on water.
 - **A card for the day.** Say how you feel at the end, and Sarvam writes one line to suit it, on a picture to save or share.
