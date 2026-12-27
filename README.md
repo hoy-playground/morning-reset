@@ -2,6 +2,8 @@
 
 **A five-minute, eyes-closed morning ritual with singing bowls and a guide who speaks Kannada, Hindi, Telugu or English.** By Align Wellness, for the Sarvam Year-End Hackathon.
 
+**Try it now: https://morning-reset-i9n5.vercel.app** (add `?quick=1` for a short preview, and use headphones)
+
 You tap how you woke up, or say it in your own words. The app then guides your breathing, plays a short sound bath and leaves you with one sentence for the day. The guide's words are new each morning.
 
 ## How Sarvam AI is used
@@ -29,7 +31,7 @@ All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 - **Four places.** Each mood has its own: a river at dusk, a forest at first light, a courtyard and a lamp-lit room, with real nature sound.
 - **A calm mix.** The voice and bowls lead. Nature stays about 20 decibels behind and steps back further whenever the guide speaks.
 - **Sound around you.** With headphones, each bowl rings from where it sits in the picture.
-- **Made for closed eyes.** The screen darkens once the breathing is under way. A tap brings it back.
+- **Made for closed eyes.** The screen darkens during the sound bath and the meditations. A tap brings it back.
 - **Read it your way.** Kannada, Hindi and Telugu can all be shown in English letters.
 - **It always finishes.** The whole session is scheduled on the phone at the start. If Sarvam or the internet fails, it carries on with fixed lines.
 - **Code sets the breathing, not AI.** Two minutes of gentle breaths, with no holds. Box breathing (4 · 4 · 4 · 4) is under More practices, with a caution, and is never suggested.
