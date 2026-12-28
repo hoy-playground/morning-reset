@@ -47,7 +47,13 @@ export type Timeline = {
   /** When the guide helps people settle into their position. */
   pose: number;
   lines: number; breathe: number; rounds: number; bath: number; bathLength: number;
-  intention: number; close: number; end: number;
+  intention: number;
+  /** The affirmations: an invitation, then each one with a silence after it to repeat it in. */
+  affirm: number[];
+  /** The last bowl, then the guide bringing people back, then a while with nature alone. */
+  close: number; back: number;
+  /** The earliest the session may end. The player waits longer if anything is still sounding. */
+  end: number;
 };
 
 export type Phase = "in" | "hold" | "out";
@@ -61,11 +67,15 @@ const lengthOf = (round: [Phase, number][]) => round.reduce((sum, [, seconds]) =
 /** The session clock, in seconds. Code owns every duration; the language model never sets one. */
 export function timeline(mood: Mood, breath: Breath = "gentle", quick = false): Timeline {
   const round = lengthOf(phases(mood, breath));
-  // Seven rounds of box breathing leave eight quiet seconds before the sound bath.
-  if (!quick) return { pose: 17, lines: 40, breathe: 60, rounds: Math.floor(120 / round), bath: 180, bathLength: 75, intention: 255, close: 275, end: 300 };
-  // A one-minute preview for testing and demos: add ?quick=1 to the address.
-  const breathe = 40, bath = breathe + round;
-  return { pose: 13, lines: 23, breathe, rounds: 1, bath, bathLength: 14, intention: bath + 14, close: bath + 22, end: bath + 28 };
+  // The last out-breath always finishes, and a few quiet seconds follow it before the first bowl.
+  const after = (breathe: number, rounds: number) => breathe + rounds * round + 4;
+  if (!quick) {
+    const rounds = Math.round(120 / round), bath = after(60, rounds), intention = bath + 77;
+    return { pose: 17, lines: 40, breathe: 60, rounds, bath, bathLength: 75, intention, affirm: [15, 22, 31, 40].map((x) => intention + x), close: intention + 51, back: intention + 68, end: intention + 90 };
+  }
+  // A short preview for testing and demos: add ?quick=1 to the address.
+  const breathe = 40, rounds = breath === "box" ? 1 : 2, bath = after(breathe, rounds), intention = bath + 16;
+  return { pose: 13, lines: 23, breathe, rounds, bath, bathLength: 14, intention, affirm: [10, 16].map((x) => intention + x), close: intention + 25, back: intention + 35, end: intention + 50 };
 }
 
 export type Moment = { phase: Phase; full: number; step: number; done: number; left: number };
@@ -85,7 +95,7 @@ export function breathAt(t: number, tl: Timeline, round: [Phase, number][]): Mom
 /** A breathing exercise by itself: about three minutes, with nature and the guide, and no bowls. */
 export function breathingOnly(mood: Mood, breath: Breath, quick = false): Timeline {
   const round = lengthOf(phases(mood, breath)), breathe = 28, rounds = quick ? 2 : Math.round(130 / round), after = breathe + rounds * round;
-  return { pose: 13, lines: Infinity, breathe, rounds, bath: Infinity, bathLength: 0, intention: Infinity, close: after + 10, end: after + 22 };
+  return { pose: 13, lines: Infinity, breathe, rounds, bath: Infinity, bathLength: 0, intention: Infinity, affirm: [], close: Infinity, back: after + 4, end: after + 24 };
 }
 
 /** A bowl being struck, for the picture: when, which of the seven bowls (0 is the lowest), and how hard. */

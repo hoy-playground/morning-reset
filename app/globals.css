@@ -158,8 +158,9 @@ button.offer span { padding: 4px 20px 16px; } button.offer small { color: #FFEFD
 .spark { animation: rise 18s linear infinite; }
 @keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(3deg); } }
 @keyframes rise { 0% { transform: translateY(40px); opacity: 0; } 25% { opacity: .7; } 75% { opacity: .5; } 100% { transform: translateY(-70px); opacity: 0; } }
-.veil { position: absolute; inset: 0; background: #0B0D0A; opacity: 0; pointer-events: none; transition: opacity 1.2s; }
-.veil.down { opacity: .6; transition: opacity 14s; }
+.veil { position: absolute; inset: 0; background: #0B0D0A; opacity: 0; pointer-events: none; transition: opacity 2.5s; }
+.veil.down { opacity: .6; transition: opacity 14s; } .veil.gone { background: #1E1712; opacity: 1; transition: opacity 2.4s ease-in; }
+.page.slow { animation-duration: 3s; }
 .flicker { animation: flicker 3.7s ease-in-out infinite; } .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flame 2.3s ease-in-out infinite; }
 .shimmer { animation: shimmer 6s ease-in-out infinite; } .star { animation: shimmer 5s ease-in-out infinite; } .shafts { animation: shafts 16s ease-in-out infinite; }
 .reeds { transform-origin: 0 320px; animation: sway 8s ease-in-out infinite alternate; } .reeds.late { animation-delay: -5s; }

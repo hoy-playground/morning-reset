@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Morning Reset by Align Wellness",
-  description: "A five-minute morning ritual with singing bowls and a guide in Kannada, Hindi, Telugu and English.",
+  description: "A six-minute morning ritual with singing bowls and a guide in Kannada, Hindi, Telugu and English.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#D9E0CC", viewportFit: "cover" };
 

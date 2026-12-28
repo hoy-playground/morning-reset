@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   if (!isLang(lang) || !text) return new Response("Not found", { status: 404 });
   if (!allow("voice", caller(req), 80)) return new Response("Too many requests", { status: 429 });
   try {
-    const { audio, cloned } = await speak(text, lang);
+    const { audio, cloned } = await speak(/[.!?।]$/.test(text) ? text : `${text}.`, lang); // a full stop, so the last word is said to its end
     const keep = cloned ? 31_536_000 : 300; // retry the cloned voice soon if the backup had to step in
     return new Response(new Uint8Array(Buffer.from(audio, "base64")), {
       headers: { "Content-Type": "audio/mpeg", "Cache-Control": `public, max-age=${cloned ? 86_400 : 60}, s-maxage=${keep}` },

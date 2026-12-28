@@ -1,12 +1,13 @@
 // Plays one session on a single Web Audio clock. Everything the session needs is scheduled up front,
 // so it finishes by itself if the network drops. New lines replace the fixed ones when they arrive.
 import { PAN, PLAN, SINGLE, breathingOnly, phases, strikesFor, timeline, type Breath, type Lang, type Mood, type Phase, type Pose, type Strike, type Timeline } from "./config.ts";
+import { affirmKeys } from "./affirm.ts";
 import { LINES, fixedLine } from "./lines.ts";
 import { asTimeline, sitting, sittingStrikes, stageOf, type Style } from "./meditation.ts";
 
 type Sound = "low" | "mid" | "high" | "rim" | "close";
 /** Raise this whenever the guide's voice changes, so no phone mixes in clips it saved of the old one. */
-const VOICE = 2;
+const VOICE = 3;
 const RECORDED: readonly Sound[] = ["low", "mid", "high", "close"]; // no rim recording yet
 type Clip = { source: AudioBufferSourceNode; gain: GainNode };
 type Slot = "meet" | "settle" | "intention";
@@ -57,6 +58,8 @@ export class Player {
   private slots: Record<string, Clip> = {};
   private started = 0;
   private closed = false;
+  /** When the last words or bowl fall silent. */
+  private heard = 0;
   tl: Timeline = timeline("ease");
   round: [Phase, number][] = phases("ease", "gentle");
   /** Which picture belongs to this session. */
@@ -65,9 +68,11 @@ export class Player {
   span: [number, number] = [0, 1];
   /** Outside the sound bath: what to show, and from when. */
   script: { at: number; text: string }[] = [];
+  /** The affirmations of a sound bath, and when each is said. */
+  affirm: { at: number; text: string }[] = [];
   /** Every bowl strike in this session, for the picture. */
   strikes: Strike[] = [];
-  text: Record<Slot | "greet" | "pose", string> = { greet: "", pose: "", meet: "", settle: "", intention: "" };
+  text: Record<Slot | "greet" | "pose" | "back", string> = { greet: "", pose: "", back: "", meet: "", settle: "", intention: "" };
 
   /** Must be created inside a tap, or phones will keep it silent. */
   constructor() {
@@ -129,6 +134,9 @@ export class Player {
   /** Seconds since the session began. Stands still while paused. */
   get t() { return this.started ? this.ctx.currentTime - this.started : 0; }
 
+  /** True once everything has been said and has rung out, with a few seconds of nature after it. Never cuts a word or a bowl short. */
+  get finished() { return this.started > 0 && this.t >= Math.max(this.tl.end, this.heard + 5); }
+
   private play(buffer: AudioBuffer, at: number, volume: number, into: AudioNode, stopAfter?: number): Clip {
     const source = this.ctx.createBufferSource(), gain = this.ctx.createGain();
     source.buffer = buffer;
@@ -139,7 +147,7 @@ export class Player {
     source.start(Math.max(when, now));
     if (stopAfter) {
       const end = Math.max(when, now) + stopAfter;
-      gain.gain.setValueAtTime(volume, end - 3);
+      gain.gain.setValueAtTime(volume, end - 4);
       gain.gain.linearRampToValueAtTime(0, end);
       source.stop(end);
     }
@@ -147,9 +155,10 @@ export class Player {
   }
 
   /** The guide's voice: every line at the same loudness, with the bowls and nature stepping back while it speaks. */
-  private speak(buffer: AudioBuffer, at: number, volume = 1): Clip {
+  private speak(buffer: AudioBuffer, at: number, volume = 1, cue = false): Clip {
     const from = Math.max(this.started + at, this.ctx.currentTime), to = from + buffer.duration;
-    for (const [bus, low] of [[this.bowls, 0.4], [this.wild, 0.5]] as const) {
+    this.heard = Math.max(this.heard, to - this.started);
+    for (const [bus, low] of [[this.bowls, 0.4], [this.wild, cue ? 0.8 : 0.5]] as const) {
       bus.gain.setTargetAtTime(low, Math.max(from - 0.6, 0), 0.35);
       bus.gain.setTargetAtTime(1, to + 0.2, 1.1);
     }
@@ -174,7 +183,7 @@ export class Player {
   /** Real birds, water, wind or fire under the whole session, and a breeze that breathes with the person. */
   private async nature(mood: Mood, tl: Timeline, round: [Phase, number][]) {
     const [place, breeze] = await Promise.all([this.fetchClip(`/sounds/place-${mood}.mp3`), this.fetchClip("/sounds/breeze.mp3")]);
-    if (this.closed || this.t > tl.close) return;
+    if (this.closed || this.t > tl.end - 8) return;
     const s = this.started, now = this.ctx.currentTime;
     // Each file holds a 40-second loop with a spare second on either side.
     const loop = (buffer: AudioBuffer, into: AudioNode) => {
@@ -183,7 +192,7 @@ export class Player {
       source.loop = true; source.loopStart = 1; source.loopEnd = 41;
       source.connect(into);
       source.start(now, 1);
-      source.stop(s + tl.end + 1);
+      source.stop(s + tl.end + 45);
     };
     /** Rises on the inhale, falls on the exhale and stays put on a hold. */
     const swell = (param: AudioParam, rest: number, low: number, high: number) => {
@@ -205,7 +214,8 @@ export class Player {
       level.gain.setTargetAtTime(NATURE[mood], now, 4);
       if (Number.isFinite(tl.bath) && this.t < tl.bath) level.gain.setTargetAtTime(NATURE[mood] * 0.45, s + tl.bath, 3);
       if (Number.isFinite(tl.intention) && this.t < tl.intention) level.gain.setTargetAtTime(NATURE[mood] * 0.8, s + tl.intention, 3);
-      level.gain.setTargetAtTime(0, s + tl.end - 7, 2);
+      // It carries on under the last screen, where stop() fades it. This is only for a phone that has gone to sleep.
+      level.gain.setTargetAtTime(0, s + tl.end + 20, 6);
       if (tl.rounds) swell(breath.gain, 1, 0.75, 1.3);
       loop(place, breath);
     }
@@ -225,7 +235,7 @@ export class Player {
     const shown = (key: string, text: string) => roman?.[key] ?? text;
     this.text = {
       greet: shown(`greet-${mood}`, lines.greet[mood]), pose: shown(`pose-${pose}`, lines.pose[pose]), meet: shown(`meet-${mood}`, lines.meet[mood]),
-      settle: shown("settle", lines.settle), intention: shown(`intention-${mood}`, lines.intention[mood]),
+      settle: shown("settle", lines.settle), intention: shown(`intention-${mood}`, lines.intention[mood]), back: shown("back", fixedLine(lang, "back")!),
     };
     // Ask for the new lines straight away; the opening bowl covers the wait.
     const live = fetch("/api/session", {
@@ -236,7 +246,9 @@ export class Player {
     const greet = voice(`greet-${mood}`), settleIn = voice(`pose-${pose}`), round = phases(mood, breath);
     this.round = round;
     const cues = this.cueClips(round, lang);
-    const meet = voice(`meet-${mood}`), settle = voice("settle"), intention = voice(`intention-${mood}`);
+    const meet = voice(`meet-${mood}`), settle = voice("settle"), intention = voice(`intention-${mood}`), back = voice("back");
+    const wishes = affirmKeys(mood, new Date().getDay(), tl.affirm.length).map((key, i) => ({ at: tl.affirm[i], text: shown(key, fixedLine(lang, key)!), clip: voice(key) }));
+    this.affirm = wishes;
 
     await this.loading;
     if (this.closed) return;
@@ -268,7 +280,9 @@ export class Player {
     }
     const squeeze = tl.bathLength / 75;
     for (const [at, bowl, volume] of plan.bath) this.play(s[bowl], tl.bath + at * squeeze, volume, layers);
-    this.play(s.close, tl.close, 0.8, this.bowls);
+    this.lastBowl(s.close, tl.close);
+    this.comeBack(back, tl);
+    for (const { at, clip } of wishes) void clip.then((b) => { if (b && !this.closed && this.t < at + 1) this.speak(b, at); });
 
     const settleAt = tl.lines + (tl.breathe - tl.lines) / 2;
     const place = (slot: Slot) => (slot === "meet" ? tl.lines : slot === "settle" ? settleAt : tl.intention + 1);
@@ -277,7 +291,7 @@ export class Player {
     const replaced = new Set<Slot>();
     for (const [slot, clip] of [["meet", meet], ["settle", settle], ["intention", intention]] as const)
       void clip.then((b) => { if (b && !this.closed && !replaced.has(slot) && this.t < place(slot) + 1) this.say(slot, b, place(slot)); });
-    this.cue(cues, tl, round, breath);
+    this.cue(cues, tl, round);
     void live.then(async (fresh) => {
       if (!fresh) return;
       await Promise.all((["meet", "settle", "intention"] as Slot[]).map(async (slot) => {
@@ -286,7 +300,7 @@ export class Player {
         const bytes = Uint8Array.from(atob(line.audio), (c) => c.charCodeAt(0));
         const buffer = await this.ctx.decodeAudioData(bytes.buffer).catch(() => null);
         // Too long for its place, or too late: keep the fixed line.
-        const room = slot === "intention" ? tl.close - place(slot) + 2 : settleAt - tl.lines;
+        const room = slot === "intention" ? tl.affirm[0] - place(slot) - 1 : settleAt - tl.lines;
         if (!buffer || this.closed || buffer.duration > room + 1 || this.t > place(slot) - 0.3) return;
         replaced.add(slot);
         this.text[slot] = line.text;
@@ -295,19 +309,29 @@ export class Player {
     });
   }
 
+  private lastBowl(bowl: AudioBuffer, at: number) {
+    this.play(bowl, at, 0.8, this.bowls);
+    this.heard = Math.max(this.heard, at + bowl.duration);
+  }
+
+  /** The guide always brings people back, however late the clip arrives: the session waits for it. */
+  private comeBack(clip: Promise<AudioBuffer | null>, tl: Timeline) {
+    void clip.then((b) => { if (b && !this.closed && !this.finished) this.speak(b, tl.back); });
+  }
+
   private cueClips(round: [Phase, number][], lang: Lang) {
     return Promise.all((["in", "hold", "out"] as const).map(async (phase) => [phase, round.some(([p]) => p === phase) ? await this.fetchClip(`/api/voice?v=${VOICE}&lang=${lang}&line=${phase}`) : null] as const));
   }
 
-  /** Gentle breaths need three spoken rounds. Box breathing has more to follow, so its cues stay, growing softer. */
-  private cue(clips: ReturnType<Player["cueClips"]>, tl: Timeline, round: [Phase, number][], breath: Breath) {
+  /** Every breath is guided to the last one, with the voice growing a little softer. */
+  private cue(clips: ReturnType<Player["cueClips"]>, tl: Timeline, round: [Phase, number][]) {
     void clips.then((found) => {
       if (this.closed) return;
       const spoken = Object.fromEntries(found);
       let at = tl.breathe;
       for (let r = 0; r < tl.rounds; r++) for (const [phase, seconds] of round) {
-        const clip = spoken[phase], loud = breath === "box" ? Math.max(0.5, 0.9 - r * 0.08) : r < 3 ? 0.9 : 0;
-        if (clip && loud && this.t < at) this.speak(clip, at + 0.15, loud);
+        const clip = spoken[phase], loud = Math.max(0.5, 0.9 - r * 0.06);
+        if (clip && this.t < at) this.speak(clip, at + 0.15, loud, true);
         at += seconds;
       }
     });
@@ -318,15 +342,15 @@ export class Player {
     const tl = (this.tl = breathingOnly(mood, breath, quick)), round = (this.round = phases(mood, breath));
     this.kind = "breathing";
     this.strikes = [];
-    const fixed = [{ at: 3, key: `greet-${mood}` }, { at: tl.pose, key: `pose-${pose}` }, { at: tl.close - 7, key: "back" }];
+    const fixed = [{ at: 3, key: `greet-${mood}` }, { at: tl.pose, key: `pose-${pose}` }, { at: tl.back, key: "back" }];
     this.script = fixed.map(({ at, key }) => ({ at, text: roman?.[key] ?? fixedLine(lang, key) ?? "" }));
     const clips = fixed.map(({ key }) => this.fetchClip(`/api/voice?v=${VOICE}&lang=${lang}&line=${key}`)), cues = this.cueClips(round, lang);
     await this.ctx.resume();
     if (this.closed) return;
     this.started = this.ctx.currentTime + 0.15;
     void this.nature(mood, tl, round);
-    fixed.forEach(({ at }, i) => void clips[i].then((b) => { if (b && !this.closed && this.t < at + 2) this.speak(b, at); }));
-    this.cue(cues, tl, round, breath);
+    fixed.forEach(({ at }, i) => at === tl.back ? this.comeBack(clips[i], tl) : void clips[i].then((b) => { if (b && !this.closed && this.t < at + 2) this.speak(b, at); }));
+    this.cue(cues, tl, round);
   }
 
   /** A guided meditation: nature throughout, a bowl to begin and end, and long silences between the guide's words. */
@@ -334,7 +358,7 @@ export class Player {
     const plan = sitting(minutes, quick), tl = (this.tl = asTimeline(plan)), n = plan.steps.length;
     this.round = [];
     this.kind = style;
-    this.span = [plan.steps[0], plan.back];
+    this.span = [plan.steps[0], plan.close];
     this.strikes = sittingStrikes(mood, plan);
     const words = (key: string) => roman?.[key] ?? fixedLine(lang, key) ?? "";
     // Each stage has one fixed line. A step without one stays silent unless a new line arrives.
@@ -357,8 +381,8 @@ export class Player {
     this.started = this.ctx.currentTime + 0.15;
     void this.nature(mood, tl, []);
     this.play(s[PLAN[mood].opening], 0, 0.9, this.seat(PAN[SINGLE[PLAN[mood].opening]]).node);
-    this.play(s.close, plan.close, 0.8, this.bowls);
-    for (const { at, key } of fixed) void clips.get(key)!.then((b) => { if (b && !this.closed && this.t < at + 2) this.speak(b, at); });
+    this.lastBowl(s.close, plan.close);
+    for (const { at, key } of fixed) if (key === "back") this.comeBack(clips.get(key)!, tl); else void clips.get(key)!.then((b) => { if (b && !this.closed && this.t < at + 2) this.speak(b, at); });
     for (const step of steps) if (step.key) void clips.get(step.key)!.then((b) => { if (b && !this.closed && !step.new && this.t < step.at + 1) this.say(step.name, b, step.at); });
 
     const fresh = (await written)?.steps as ({ text: string; shown: string; until: number; pass: string } | null)[] | undefined;
@@ -370,7 +394,7 @@ export class Player {
         const i = next++, step = steps[i], line = fresh[i];
         if (!line || this.t > step.at - 1) continue;
         const b = await this.fetchClip("/api/say", { text: line.text, lang, until: line.until, pass: line.pass });
-        const room = (plan.steps[i + 1] ?? plan.back) - step.at;
+        const room = (plan.steps[i + 1] ?? plan.close) - step.at;
         if (!b || this.closed || b.duration > room - 1 || this.t > step.at - 0.3) continue;
         step.new = true;
         this.say(step.name, b, step.at);
@@ -391,13 +415,14 @@ export class Player {
   pause() { return this.ctx.suspend(); }
   resume() { return this.ctx.resume(); }
 
-  stop() {
+  /** Fades everything out: quickly if someone ends early, slowly under the next screen after a whole session. */
+  stop(whole = false) {
     if (this.closed) return;
     this.closed = true;
     const ctx = this.ctx;
     if (ctx.state === "running") {
-      this.out.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
-      setTimeout(() => void ctx.close(), 700);
+      this.out.gain.setTargetAtTime(0, ctx.currentTime + (whole ? 2 : 0), whole ? 3 : 0.4);
+      setTimeout(() => void ctx.close(), whole ? 18_000 : 2200);
     } else void ctx.close();
   }
 }

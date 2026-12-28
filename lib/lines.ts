@@ -1,3 +1,4 @@
+import { affirmLines } from "./affirm.ts";
 import { BACK, SCRIPTS, STYLES } from "./meditation.ts";
 import type { Feeling, Lang, Mood, Pose } from "./config.ts";
 
@@ -33,7 +34,7 @@ export const LINES: Record<Lang, Lines> = {
       even: "An ordinary morning is good too. Just be here.",
       settle: "A restless start is fine. There is nowhere to rush to.",
       lift: "Tired is fine. We will begin slowly.",
-      focus: "A full day is waiting. It can wait five minutes.",
+      focus: "A full day is waiting. It can wait a little.",
       ease: "A heavy morning is allowed. You don't have to change it.",
     },
     settle: "Let your shoulders drop, and feel the ground hold you.",
@@ -72,7 +73,7 @@ export const LINES: Record<Lang, Lines> = {
       even: "ಸಾಮಾನ್ಯ ಬೆಳಗ್ಗೆಯೂ ಚೆನ್ನಾಗಿಯೇ ಇರುತ್ತದೆ. ಹೀಗೇ ಸುಮ್ಮನೆ ಇರಿ.",
       settle: "ಮನಸ್ಸು ಚಡಪಡಿಸಿದರೂ ಪರವಾಗಿಲ್ಲ. ಎಲ್ಲಿಗೂ ಓಡಬೇಕಿಲ್ಲ.",
       lift: "ಆಯಾಸವಾಗಿದ್ದರೂ ಪರವಾಗಿಲ್ಲ. ನಿಧಾನವಾಗಿ ಶುರು ಮಾಡೋಣ.",
-      focus: "ತುಂಬಾ ಕೆಲಸ ಕಾಯುತ್ತಿದೆ. ಐದು ನಿಮಿಷ ಕಾಯಲಿ.",
+      focus: "ತುಂಬಾ ಕೆಲಸ ಕಾಯುತ್ತಿದೆ. ಅದು ಸ್ವಲ್ಪ ಕಾಯಲಿ.",
       ease: "ಮನಸ್ಸು ಭಾರವಾಗಿದ್ದರೂ ಪರವಾಗಿಲ್ಲ. ಅದನ್ನು ಬದಲಿಸಬೇಕಿಲ್ಲ.",
     },
     settle: "ಭುಜಗಳನ್ನು ಸಡಿಲಗೊಳಿಸಿ. ನೆಲ ನಿಮ್ಮನ್ನು ಹೊತ್ತಿದೆ ಎಂದು ಅನುಭವಿಸಿ.",
@@ -84,7 +85,7 @@ export const LINES: Record<Lang, Lines> = {
       focus: "ಇವತ್ತು, ಮುಖ್ಯವಾದದ್ದರಿಂದ ಶುರು ಮಾಡಿ.",
       ease: "ಇವತ್ತು, ನಿಮ್ಮ ಮೇಲೆ ನಿಮಗೆ ಕರುಣೆ ಇರಲಿ.",
     },
-    in: "ಉಸಿರು ಒಳಗೆ", out: "ಉಸಿರು ಹೊರಗೆ",
+    in: "ಉಸಿರು ಒಳಗೆ ತೆಗೆದುಕೊಳ್ಳಿ", out: "ಉಸಿರು ಹೊರಗೆ ಬಿಡಿ",
   },
   hi: {
     hold: "हल्के से रोकें",
@@ -111,7 +112,7 @@ export const LINES: Record<Lang, Lines> = {
       even: "साधारण सुबह भी अच्छी होती है। बस यूँ ही रहिए।",
       settle: "मन बेचैन है, कोई बात नहीं। कहीं भागना नहीं है।",
       lift: "थकान है, कोई बात नहीं। हम धीरे-धीरे शुरू करेंगे।",
-      focus: "बहुत काम इंतज़ार कर रहा है। वह पाँच मिनट रुक सकता है।",
+      focus: "बहुत काम इंतज़ार कर रहा है। वह थोड़ी देर रुक सकता है।",
       ease: "मन भारी है, कोई बात नहीं। उसे बदलना ज़रूरी नहीं।",
     },
     settle: "कंधों को ढीला छोड़ें। महसूस करें कि ज़मीन आपको सँभाले हुए है।",
@@ -123,7 +124,7 @@ export const LINES: Record<Lang, Lines> = {
       focus: "आज, सबसे ज़रूरी काम से शुरू करें।",
       ease: "आज, अपने साथ नरमी रखें।",
     },
-    in: "साँस अंदर", out: "साँस बाहर",
+    in: "साँस अंदर लीजिए", out: "साँस बाहर छोड़िए",
   },
   te: {
     hold: "మెల్లగా ఆపండి",
@@ -150,7 +151,7 @@ export const LINES: Record<Lang, Lines> = {
       even: "మామూలు ఉదయం కూడా మంచిదే. ఇలాగే హాయిగా ఉండండి.",
       settle: "మనసు అశాంతిగా ఉన్నా పర్వాలేదు. ఎక్కడికీ పరుగెత్తాల్సిన పని లేదు.",
       lift: "అలసటగా ఉన్నా పర్వాలేదు. నెమ్మదిగా మొదలుపెడదాం.",
-      focus: "చాలా పని ఎదురుచూస్తోంది. అది ఐదు నిమిషాలు ఆగగలదు.",
+      focus: "చాలా పని ఎదురుచూస్తోంది. అది కాసేపు ఆగగలదు.",
       ease: "మనసు భారంగా ఉన్నా పర్వాలేదు. దాన్ని మార్చాల్సిన పని లేదు.",
     },
     settle: "భుజాలను వదులు చేయండి. నేల మిమ్మల్ని మోస్తోందని గమనించండి.",
@@ -162,7 +163,7 @@ export const LINES: Record<Lang, Lines> = {
       focus: "ఈ రోజు, ముఖ్యమైన దానితో మొదలుపెట్టండి.",
       ease: "ఈ రోజు, మీ పట్ల మీరు దయగా ఉండండి.",
     },
-    in: "శ్వాస లోపలికి", out: "శ్వాస బయటికి",
+    in: "శ్వాస లోపలికి తీసుకోండి", out: "శ్వాస బయటికి వదలండి",
   },
 };
 
@@ -171,6 +172,7 @@ export function fixedLine(lang: Lang, key: string): string | null {
   const l = LINES[lang];
   if (key === "in" || key === "out" || key === "hold" || key === "settle") return l[key];
   if (key === "back") return BACK[lang];
+  if (key.startsWith("affirm-")) { const all = affirmLines(lang); return Object.hasOwn(all, key) ? all[key] : null; }
   const step = /^sit-([a-z]+)-([0-5])$/.exec(key), style = STYLES.find((x) => x === step?.[1]);
   if (step) return style ? SCRIPTS[lang][style][Number(step[2])] : null;
   const [kind, mood] = key.split("-");
@@ -183,6 +185,7 @@ export function fixedLine(lang: Lang, key: string): string | null {
 export function allFixed(lang: Lang): Record<string, string> {
   const l = LINES[lang], out: Record<string, string> = { settle: l.settle, in: l.in, hold: l.hold, out: l.out, "pose-sit": l.pose.sit, "pose-lie": l.pose.lie };
   out.back = BACK[lang];
+  Object.assign(out, affirmLines(lang));
   for (const style of STYLES) SCRIPTS[lang][style].forEach((text, i) => { out[`sit-${style}-${i}`] = text; });
   for (const kind of ["greet", "meet", "intention"] as const) for (const [mood, text] of Object.entries(l[kind])) out[`${kind}-${mood}`] = text;
   return out;

@@ -2,7 +2,7 @@
 
 ## What we are building
 
-Morning Reset is a five-minute, eyes-closed morning ritual in Kannada, Hindi, Telugu or English. You tap how you woke up, or say it aloud, and it plays guided breathing and real singing bowls to suit that mood.
+Morning Reset is a six-minute, eyes-closed morning ritual in Kannada, Hindi, Telugu or English. You tap how you woke up, or say it aloud, and it plays guided breathing and real singing bowls to suit that mood.
 
 - **For:** people who want a calm start but won’t read a screen or browse a meditation library.
 - **Different because:** the bowls are real recordings from a sound bath practitioner, and the guide’s words are new each morning.
@@ -12,7 +12,7 @@ Morning Reset is a five-minute, eyes-closed morning ritual in Kannada, Hindi, Te
 
 **Look:** earth and leaf. Moods are arched windows into six places (a marigold garden at sunrise, a quiet beach, a river at dusk, a forest at first light, a courtyard, a lamp-lit room) on a screen of early light and leaf shadows; the chosen place then fills the steps before and after the session; before a session, people choose to sit or lie down; the session is dark, with a figure in that position among seven bowls that glow and ripple as they are struck, and a soft light that follows the breath. `design-reference.html` holds every screen, colour and line of text. The line “Morning Reset by Align Wellness” appears above the greeting on the first-visit and mood screens, in English in every language.
 
-## The five-minute session
+## The six-minute session
 
 The first screen asks “How did you wake up today?” and shows six mood buttons. Tapping one starts the session. A microphone button below them, “Or say it”, lets people answer in their own words.
 
@@ -25,16 +25,18 @@ The first screen asks “How did you wake up today?” and shows six mood button
 | Busy day ahead | Focus | 4 s / 6 s, 12 rounds | Mid and high, evenly spaced |
 | Feeling low | Ease | 5 s / 7 s, 10 rounds | Low and mid, warm |
 
-Every session lasts exactly 5:00, and the breathing part lasts 2:00. Box breathing (4 s in, hold, out, hold) runs for seven rounds and leaves eight quiet seconds. It plays only if the person chooses it.
+A session lasts about six minutes and never ends while anything is still sounding. The breathing part lasts 2:00 and always finishes its last out-breath, with four quiet seconds after it. Box breathing (4 s in, hold, out, hold) runs for eight rounds. It plays only if the person chooses it.
 
 | Time | Part | What the user hears | What changes |
 | --- | --- | --- | --- |
 | 0:00–0:40 | Arrive | One bowl strike, then a pre-made greeting for the chosen mood | Greeting and bowl; the decay covers the wait for new lines |
 | 0:40–1:00 | Settle in | One line that meets the mood, one line to settle the body | Both lines, new each day |
-| 1:00–3:00 | Breathe | Guided breaths with nature sound rising and falling, and no bowls. Spoken cues stop after the third round, or grow softer in box breathing | Pace and place |
-| 3:00–4:15 | Sound bath | Layered bowls, no speech | Bowls and density |
-| 4:15–4:35 | Intention | One sentence to carry into the day | The sentence, new each day |
-| 4:35–5:00 | Close | Closing chime | Nothing |
+| 1:00–3:00 | Breathe | Guided breaths with nature sound rising and falling, and no bowls. Every breath is spoken, a little more softly each round | Pace and place |
+| 3:04–4:21 | Sound bath | Layered bowls, no speech | Bowls and density |
+| 4:21–4:36 | Intention | One sentence to carry into the day | The sentence, new each day |
+| 4:36–5:12 | Affirmations | An invitation, then three short “I” sentences, each with a silence to repeat it in: two for the mood and one for the weekday | The weekday line |
+| 5:12–5:29 | Close | The last bowl, left to ring out | Nothing |
+| 5:29–5:51 | Return | “Slowly come back… open your eyes”, then nature alone, which fades under the next screen | Nothing |
 
 After the chime, the screen shows “How do you feel now?” with four choices: Calm, Fresh, Focused, Still heavy. Each leads to a card for the day with the chosen place and one new line. “Still heavy” also offers the help line. The answer is saved with the streak.
 
@@ -212,7 +214,7 @@ India’s data protection rules call for a clear, standalone notice that lists e
 
 ## Acceptance tests
 
-- [ ] Session length is 5:00, within one second, on Android Chrome and iPhone Safari
+- [ ] The session finishes every breath, word and bowl before the next screen, on Android Chrome and iPhone Safari
 - [ ] No gap, click or abrupt cut between bowls
 - [ ] The browser asks for the microphone only after voice consent, and the app works fully without it
 - [ ] Turning the network off at 1:30 doesn’t stop the session

@@ -11,12 +11,12 @@ export const SHORTEST = 3, LONGEST = 10, SITS_EACH = 3;
 export const minutesFor = (sits: number) => Math.min(LONGEST, SHORTEST + Math.floor(sits / SITS_EACH));
 export const sitsToGo = (sits: number) => (minutesFor(sits) >= LONGEST ? 0 : SITS_EACH - (sits % SITS_EACH));
 
-export type Sitting = { end: number; steps: number[]; back: number; close: number };
+export type Sitting = { end: number; steps: number[]; close: number; back: number };
 /** The clock for one sitting. Longer sittings have more lines and also longer silences between them. */
 export function sitting(minutes: number, quick = false): Sitting {
-  if (quick) return { end: 90, steps: [28, 44], back: 60, close: 74 };
+  if (quick) return { end: 92, steps: [28, 44], close: 60, back: 71 };
   const end = minutes * 60, span = end - 80, n = Math.round(span / (24 + (minutes - SHORTEST) * 2.6));
-  return { end, steps: Array.from({ length: n }, (_, i) => Math.round(32 + (i * span) / n)), back: end - 38, close: end - 22 };
+  return { end, steps: Array.from({ length: n }, (_, i) => Math.round(32 + (i * span) / n)), close: end - 38, back: end - 22 };
 }
 export const stepCount = (minutes: number, quick = false) => sitting(minutes, quick).steps.length;
 
@@ -24,7 +24,7 @@ export const stepCount = (minutes: number, quick = false) => sitting(minutes, qu
 export const stageOf = (i: number, n: number) => (n < 2 ? 0 : Math.round((i * 5) / (n - 1)));
 
 /** The same shape the player's other sessions use, with no breathing or sound bath in it. */
-export const asTimeline = (s: Sitting): Timeline => ({ pose: 14, lines: Infinity, breathe: Infinity, rounds: 0, bath: Infinity, bathLength: 0, intention: Infinity, close: s.close, end: s.end });
+export const asTimeline = (s: Sitting): Timeline => ({ pose: 14, lines: Infinity, breathe: Infinity, rounds: 0, bath: Infinity, bathLength: 0, intention: Infinity, affirm: [], close: s.close, back: s.back, end: s.end });
 export const sittingStrikes = (mood: Mood, s: Sitting): Strike[] => [{ at: 0, bowl: SINGLE[PLAN[mood].opening], force: 1 }, { at: s.close, bowl: 0, force: 1 }];
 
 export const STAGES: Record<Style, string[]> = {

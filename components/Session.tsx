@@ -13,6 +13,7 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
   const [paused, setPaused] = useState(false);
   const [dim, setDim] = useState(false);
   const [breathing, setBreathing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const awake = useRef(0);
   const still = useRef(false);
   still.current = paused;
@@ -21,31 +22,33 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
   const plan = PLAN[mood];
 
   useEffect(() => {
-    let over = false;
+    let over = false, leave: ReturnType<typeof setTimeout> | undefined;
+    // The picture sinks into the dark before the next screen rises out of it.
+    const finish = () => { over = true; setLeaving(true); leave = setTimeout(() => end.current(true), 2600); };
     const step = () => {
       if (over) return;
       const now = player.t, tl = player.tl, text = player.text, part = partAt(now, tl);
+      if (player.finished) return finish();
       if (player.script.length) {
-        if (now >= tl.end) { over = true; end.current(true); return; }
-        setDim(player.kind !== "breathing" && tl.end >= 180 && now > 70 && now < tl.close - 16 && now > awake.current);
+        setDim(player.kind !== "breathing" && tl.end >= 180 && now > 70 && now < tl.close && now > awake.current);
         const breath = breathAt(now, tl, player.round);
         if (breath) { setCaption(t[breath.phase]); return; }
+        if (now > tl.breathe && now < tl.back) { setCaption(t.listen); return; }
         setCaption(player.script.findLast((c) => c.at <= now && c.text)?.text ?? t[pose]);
         return;
       }
-      if (part === "done") { over = true; end.current(true); return; }
       setBreathing(now > tl.breathe - 1.5 && now < tl.bath - 1);
       // In the sound bath the screen darkens, because eyes are closed. A tap brings it back for a while.
-      setDim(tl.end >= 300 && now > tl.bath + 12 && now < tl.close && now > awake.current);
+      setDim(tl.end >= 300 && now > tl.bath + 12 && now < tl.back - 3 && now > awake.current);
       if (part === "arrive") setCaption(now < 4 ? t[pose] : now < tl.pose ? text.greet : text.pose);
       else if (part === "settle") setCaption(now < (tl.lines + tl.breathe) / 2 ? text.meet : text.settle);
       else if (part === "breathe") { const at = breathAt(now, tl, player.round); setCaption(at ? t[at.phase] : t.listen); }
       else if (part === "bath") setCaption(t.listen);
-      else setCaption(text.intention);
+      else setCaption(now >= tl.back ? text.back : player.affirm.findLast((a) => a.at <= now)?.text ?? text.intention);
     };
     step();
     const timer = setInterval(step, 100);
-    return () => { over = true; clearInterval(timer); };
+    return () => { over = true; clearInterval(timer); clearTimeout(leave); };
   }, [player, plan, pose, t]);
 
   useEffect(() => {
@@ -76,7 +79,7 @@ export function Session({ player, mood, pose, t, onEnd }: Props) {
         <button onClick={toggle}>{paused ? t.resume : t.pause}</button>
         <button onClick={() => onEnd(false)}>{t.end}</button>
       </div>
-      <div className={dim && !paused ? "veil down" : "veil"} />
+      <div className={leaving ? "veil gone" : dim && !paused ? "veil down" : "veil"} />
     </main>
   );
 }

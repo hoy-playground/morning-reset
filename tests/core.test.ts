@@ -8,17 +8,22 @@ import { BACK, SCRIPTS, STAGES, STYLES, minutesFor, sitsToGo, sitting, stageOf }
 import { evenOut } from "../lib/player.ts";
 import { toWav } from "../lib/wav.ts";
 import { givePass, passIsGood } from "../lib/pass.ts";
+import { AFFIRM, affirmKeys, affirmLines } from "../lib/affirm.ts";
 import { LINES, STYLE, allFixed, fixedLine } from "../lib/lines.ts";
 
-test("every full session is exactly five minutes, with two minutes of whole breaths", () => {
+test("every full session takes about six minutes, finishes its last breath and ends in order", () => {
   for (const m of MOODS) {
     const tl = timeline(m);
-    assert.equal(tl.end, 300);
-    assert.equal(tl.bath - tl.breathe, 120);
     assert.equal(tl.rounds * (PLAN[m].inhale + PLAN[m].exhale), 120);
-    assert.equal(timeline(m, "box").rounds * 16, 112);
-    assert.deepEqual({ ...timeline(m, "box"), rounds: 0 }, { ...tl, rounds: 0 });
-    assert.equal(tl.bath + tl.bathLength, tl.intention);
+    for (const b of BREATHS) for (const quick of [false, true]) {
+      const x = timeline(m, b, quick), round = phases(m, b).reduce((n, [, s]) => n + s, 0);
+      assert.equal(x.bath - (x.breathe + x.rounds * round), 4, "a quiet moment after the last out-breath");
+      const order = [x.breathe, x.bath, x.bath + x.bathLength, x.intention, ...x.affirm, x.close, x.back, x.end];
+      assert.ok(order.every((at, i) => i === 0 || at > order[i - 1]), String(order));
+      assert.ok(x.affirm.every((at, i) => (x.affirm[i + 1] ?? x.close) - at >= 6), "room to repeat each one");
+      if (!quick) assert.ok(x.end >= 340 && x.end <= 370, String(x.end));
+      else assert.ok(x.end <= 140, String(x.end));
+    }
     assert.ok(PLAN[m].bath.every(([at]) => at < tl.bathLength));
     assert.ok(PLAN[m].exhale > PLAN[m].inhale);
   }
@@ -99,7 +104,7 @@ test("the breath rises, holds and falls, and box breathing alone has holds", () 
   assert.deepEqual([1, 5, 9, 13].map((s) => at(s).phase), ["in", "hold", "out", "hold"]);
   assert.equal(at(6).full, 1);
   assert.equal(at(14).full, 0);
-  assert.equal(breathAt(tl.breathe + 113, tl, round), null);
+  assert.equal(breathAt(tl.breathe + 129, tl, round), null);
   assert.equal(FEELINGS.length, 4);
   for (const m of MOODS) assert.ok(phases(m, "gentle").every(([p]) => p !== "hold"));
 });
@@ -110,7 +115,7 @@ test("meditation grows from three minutes to ten, one minute at a time", () => {
 test("every sitting keeps time, with a silence after each step and all six stages in a longer one", () => {
   let before = 0;
   for (let m = 3; m <= 10; m++) {
-    const s = sitting(m), all = [4, 14, ...s.steps, s.back, s.close, s.end];
+    const s = sitting(m), all = [4, 14, ...s.steps, s.close, s.back, s.end];
     assert.equal(s.end, m * 60);
     assert.ok(all.every((x, i) => i === 0 || x - all[i - 1] >= 10), `${m}: ${all}`);
     for (let i = 1; i < s.steps.length; i++) assert.ok(s.steps[i] - s.steps[i - 1] >= 20);
@@ -146,7 +151,7 @@ test("breathing by itself lasts about three minutes, in whole rounds, with room 
     const tl = breathingOnly(m, b), round = phases(m, b), length = round.reduce((n, [, s]) => n + s, 0);
     assert.ok(tl.end >= 170 && tl.end <= 190, `${m} ${b} ${tl.end}`);
     assert.equal(breathAt(tl.breathe + tl.rounds * length + 0.1, tl, round), null);
-    assert.ok(tl.close - 7 > tl.breathe + tl.rounds * length);
+    assert.ok(tl.back >= 3 + tl.breathe + tl.rounds * length);
   }
 });
 test("quiet and loud voice clips come out at the same level", () => {
@@ -172,4 +177,14 @@ test("a spoken answer becomes a clean 16 kHz WAV, with a soft voice brought up",
   for (let i = 44; i < view.byteLength; i += 2) peak = Math.max(peak, Math.abs(view.getInt16(i, true)));
   assert.ok(peak > 15_000, String(peak));
   assert.equal((await toWav(new Float32Array(0), 48_000).arrayBuffer()).byteLength, 44);
+});
+test("affirmations are short, safe and different each weekday, in every language", () => {
+  for (const l of LANGS) {
+    const all = affirmLines(l);
+    assert.equal(Object.keys(all).length, 20);
+    for (const [key, x] of Object.entries(all)) { assert.ok(lineFits(x, l, 12, 90) && keepsLimits(x, l), `${l} ${x}`); assert.equal(fixedLine(l, key), x); }
+    assert.equal(new Set(AFFIRM[l].day).size, 7);
+  }
+  assert.equal(fixedLine("en", "affirm-toString"), null);
+  for (const m of MOODS) for (let d = 0; d < 7; d++) for (const n of [2, 4]) { const keys = affirmKeys(m, d, n); assert.equal(keys.length, n); assert.ok(keys.every((k) => fixedLine("kn", k))); }
 });

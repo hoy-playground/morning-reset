@@ -1,10 +1,10 @@
 # Morning Reset
 
-**A five-minute, eyes-closed morning ritual with singing bowls and a guide who speaks Kannada, Hindi, Telugu or English.** By Align Wellness, for the Sarvam Year-End Hackathon.
+**A six-minute, eyes-closed morning ritual with singing bowls and a guide who speaks Kannada, Hindi, Telugu or English.** By Align Wellness, for the Sarvam Year-End Hackathon.
 
-**Short on time? Try the one-minute version: https://morning-reset-i9n5.vercel.app/?quick=1** (use headphones)
+**Short on time? Try the two-minute version: https://morning-reset-i9n5.vercel.app/?quick=1** (use headphones)
 
-The full five minutes: https://morning-reset-i9n5.vercel.app
+The full six minutes: https://morning-reset-i9n5.vercel.app
 
 You tap how you woke up, or say it in your own words. The app then guides your breathing, plays a short sound bath and leaves you with one sentence for the day. The guide's words are new each morning.
 
@@ -36,8 +36,9 @@ All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 - **Sound around you.** With headphones, each bowl rings from where it sits in the picture.
 - **Made for closed eyes.** The screen darkens during the sound bath and the meditations. A tap brings it back.
 - **Read it your way.** Kannada, Hindi and Telugu can all be shown in English letters.
+- **An ending that lets you go gently.** After the bowls come one new sentence for the day and three short affirmations, each with a silence to repeat it in. One changes with the weekday. Then a last bowl rings out, the guide brings you back, and nature carries on softly under the next screen. The session waits for the sound, never the other way round.
 - **It always finishes.** The whole session is scheduled on the phone at the start. If Sarvam or the internet fails, it carries on with fixed lines.
-- **Code sets the breathing, not AI.** Two minutes of gentle breaths, with no holds. Box breathing (4 · 4 · 4 · 4) is under More practices, with a caution, and is never suggested.
+- **Code sets the breathing, not AI.** About two minutes of gentle breaths, with no holds, guided to the very last one. Box breathing (4 · 4 · 4 · 4) is under More practices, with a caution, and is never suggested.
 - **Nature breathes with you.** No bowls play during the breathing. A breeze and the sounds of the place rise on the inhale and fall on the exhale.
 - **Every practice has its own picture.** Box breathing follows a square, gentle breathing opens a flower, and each meditation has its own: drifting air, a light that scans the body, a lotus, or lamps on water.
 - **A card for the day.** Say how you feel at the end, and Sarvam writes one line to suit it, on a picture to save or share.
@@ -60,7 +61,7 @@ You need Node 22.18 or later and a [Sarvam API key](https://indus.sarvam.ai/key-
 **To deploy on Vercel:** import this repo, add the same two variables, and deploy.
 
 - `/test` tests your microphone, and checks every Sarvam product one language at a time.
-- Add `?quick=1` to the address for a one-minute preview session.
+- Add `?quick=1` to the address for a two-minute preview session.
 - `npm test` runs the checks on timing, wording and safety.
 
 ## Sounds

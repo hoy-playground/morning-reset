@@ -143,7 +143,7 @@ export function App() {
   };
 
   const finish = (whole: boolean) => {
-    player.current?.stop(); player.current = null;
+    player.current?.stop(whole); player.current = null;
     if (whole) update({ sits: saved.sits + (practice !== "bath" && practice !== "breathing" ? 1 : 0), days: saved.days.includes(today()) ? saved.days : [...saved.days, today()].slice(-400) });
     setScreen("end");
   };
@@ -256,7 +256,7 @@ export function App() {
       {followed && languages}
       {followed && <p className="heard">“{roman ? byRule(followed, lang) : followed}” → {t[mood]}</p>}
       {practice === "bath" ? (
-        <div className="offer main"><SoundArt /><span><b>{t.resetName}</b><small>{t.mins.replace("{n}", "5")}</small></span></div>
+        <div className="offer main"><SoundArt /><span><b>{t.resetName}</b><small>{t.mins.replace("{n}", "6")}</small></span></div>
       ) : (
         <p className={`chosen style-${practice === "breathing" ? breath : practice}`}>
           {practice === "breathing" ? <BreathArt box={breath === "box"} /> : <StyleArt style={practice} />}
@@ -286,7 +286,7 @@ export function App() {
   if (screen === "end") {
     const n = streak(saved.days, today()), offer = low;
     return (
-      <main className="page night">
+      <main className="page night slow">
         <Backdrop mood={mood} bowls={practice === "bath"} />
         <svg className="vine" viewBox="0 0 342 150" aria-hidden="true">
           <path d="M10 120C80 124 110 84 170 86S270 60 332 30" fill="none" stroke="#DDE6CF" strokeWidth="2.5" strokeLinecap="round" />
