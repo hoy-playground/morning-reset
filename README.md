@@ -6,6 +6,8 @@
 
 The full six minutes: https://morning-reset-i9n5.vercel.app
 
+Watch the demo video (1 min 37 s, in Kannada with English text): https://x.com/hoysala_g/status/2137111983006892205
+
 You tap how you woke up, or say it in your own words. The app then guides your breathing, plays a short sound bath and leaves you with one sentence for the day. The guide's words are new each morning.
 
 ## How Sarvam AI is used
