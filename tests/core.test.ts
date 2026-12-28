@@ -6,6 +6,8 @@ import { agreement, byRule } from "../lib/letters.ts";
 import { COPY } from "../lib/copy.ts";
 import { BACK, SCRIPTS, STAGES, STYLES, minutesFor, sitsToGo, sitting, stageOf } from "../lib/meditation.ts";
 import { evenOut } from "../lib/player.ts";
+import { readFileSync } from "node:fs";
+import { mp3Seconds, saysIt } from "../lib/takes.ts";
 import { toWav } from "../lib/wav.ts";
 import { givePass, passIsGood } from "../lib/pass.ts";
 import { AFFIRM, affirmKeys, affirmLines } from "../lib/affirm.ts";
@@ -187,4 +189,11 @@ test("affirmations are short, safe and different each weekday, in every language
   }
   assert.equal(fixedLine("en", "affirm-toString"), null);
   for (const m of MOODS) for (let d = 0; d < 7; d++) for (const n of [2, 4]) { const keys = affirmKeys(m, d, n); assert.equal(keys.length, n); assert.ok(keys.every((k) => fixedLine("kn", k))); }
+});
+test("breathing cues are checked by ear: the right words, and how long they take", () => {
+  assert.ok(saysIt("सांस लीजिए", "साँस लीजिए."));
+  assert.ok(saysIt("Breathe in", "Breathe in."));
+  assert.ok(!saysIt("ఉమ్ శ్వాస తీసుకోండి అండి సరే", "శ్వాస తీసుకోండి."));
+  assert.ok(!saysIt("", "Breathe in."));
+  assert.ok(Math.abs(mp3Seconds(readFileSync("public/sounds/close.mp3")) - 19.54) < 0.3, String(mp3Seconds(readFileSync("public/sounds/close.mp3"))));
 });

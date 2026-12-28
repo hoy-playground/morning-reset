@@ -1,4 +1,5 @@
 // Every call to Sarvam AI lives here. Server only: the key must never reach the browser.
+import { saysIt } from "./takes.ts";
 import { FEELINGS, LANG_CODE, LANG_ENGLISH, LANGS, MOODS, type Feeling, type Lang, type Mood } from "./config.ts";
 import { keepsLimits, lineFits, lineIsSafe, namesToday, readsClean, soundsLikeCrisis } from "./guard.ts";
 import { agreement, byRule } from "./letters.ts";
@@ -31,12 +32,12 @@ async function call(product: string, path: string, body: object | FormData, time
 }
 
 /** Saaras: speech to text. "transcribe" keeps the spoken language; "translate" goes straight to English. */
-export async function transcribe(audio: Blob, mode: "transcribe" | "translate"): Promise<string> {
+export async function transcribe(audio: Blob, mode: "transcribe" | "translate", lang?: Lang): Promise<string> {
   const form = new FormData();
   form.set("file", audio, audio.type.includes("wav") ? "answer.wav" : audio.type.includes("mp4") ? "answer.mp4" : audio.type.includes("mpeg") ? "answer.mp3" : "answer.webm");
   form.set("model", "saaras:v4");
   form.set("mode", mode);
-  form.set("language_code", "unknown"); // people may answer in any language
+  form.set("language_code", lang ? LANG_CODE[lang] : "unknown"); // people may answer in any language
   const out = await call("Saaras", "/speech-to-text", form);
   return String(out.transcript ?? "").trim();
 }
@@ -313,6 +314,19 @@ export async function speakBulbul(text: string, lang: Lang): Promise<string> {
   });
   if (!out.audios?.[0]) throw new SarvamError("Bulbul", 200, "no audio");
   return out.audios[0];
+}
+
+/**
+ * A cue of two or three words, such as "Breathe in". A cloned voice can wander on lines this short: the same words may
+ * take one second or four. So it makes three takes, Saaras listens to each, and the shortest one that says the words is used.
+ */
+export async function speakCue(text: string, lang: Lang): Promise<{ audio: string; cloned: boolean }> {
+  const takes = (await Promise.allSettled([0, 1, 2].map(() => speakCloned(text, lang)))).flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))
+    .map((audio) => ({ audio, bytes: Buffer.from(audio, "base64") })).sort((a, b) => a.bytes.length - b.bytes.length);
+  if (!takes.length) return speak(text, lang);
+  const said = await Promise.all(takes.map(async ({ bytes }) => saysIt(await transcribe(new Blob([new Uint8Array(bytes)], { type: "audio/mpeg" }), "transcribe", lang).catch(() => ""), text)));
+  const best = takes.find((_, i) => said[i]) ?? takes[Math.floor((takes.length - 1) / 2)];
+  return { audio: best.audio, cloned: true };
 }
 
 /** Speaks in the cloned voice, or in Bulbul's if cloning is unavailable. Returns base64 MP3. */
