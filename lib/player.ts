@@ -7,7 +7,7 @@ import { asTimeline, sitting, sittingStrikes, stageOf, type Style } from "./medi
 
 type Sound = "low" | "mid" | "high" | "rim" | "close";
 /** Raise this whenever the guide's voice changes, so no phone mixes in clips it saved of the old one. */
-const VOICE = 3;
+const VOICE = 4;
 const RECORDED: readonly Sound[] = ["low", "mid", "high", "close"]; // no rim recording yet
 type Clip = { source: AudioBufferSourceNode; gain: GainNode };
 type Slot = "meet" | "settle" | "intention";
