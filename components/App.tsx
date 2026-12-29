@@ -10,6 +10,7 @@ import { Recorder } from "../lib/recorder.ts";
 import { consentNow, load, save, today, type Saved } from "../lib/store.ts";
 import { Air, Backdrop, BreathArt, SoundArt, StyleArt, View, Welcome } from "./Air.tsx";
 import { Card } from "./Card.tsx";
+import { Feedback } from "./Feedback.tsx";
 import { Session } from "./Session.tsx";
 import { Figure } from "./Figure.tsx";
 import { Notice } from "./Notice.tsx";
@@ -311,6 +312,7 @@ export function App() {
       <h1 className="h-card">{t.cardTitle}</h1>
       <Card feeling={after} mood={mood} lang={lang} roman={roman} t={t} />
       {(low || after === "heavy") && <button className="solid clay" onClick={go("help")}>{t.talk}</button>}
+      <Feedback t={t} lang={lang} onHelp={go("help")} />
       <button className="outline last" onClick={go("home")}>{t.done}</button>
     </main>
   );

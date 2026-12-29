@@ -44,6 +44,7 @@ All of these calls are in [`lib/sarvam.ts`](lib/sarvam.ts).
 - **Nature breathes with you.** No bowls play during the breathing. A breeze and the sounds of the place rise on the inhale and fall on the exhale.
 - **Every practice has its own picture.** Box breathing follows a square, gentle breathing opens a flower, and each meditation has its own: drifting air, a light that scans the body, a lotus, or lamps on water.
 - **A card for the day.** Say how you feel at the end, and Sarvam writes one line to suit it, on a picture to save or share.
+- **Feedback in one line.** After the card, people can write how it was and send it from their own apps. The app never receives or keeps it.
 - **No medical claims.** Every AI line passes three checks before it is spoken: a word check in its own language, Prism reading the original, and a word check on Mayura's translation. A line that fails any of them is replaced.
 - **Help is close by.** If a spoken answer suggests a crisis, no session starts and India's free Tele MANAS line (14416) is shown instead.
 - **Private by design.** No account. Recordings and transcripts are never stored. Voice has its own consent and is optional.
