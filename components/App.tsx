@@ -257,7 +257,7 @@ export function App() {
       {followed && languages}
       {followed && <p className="heard">“{roman ? byRule(followed, lang) : followed}” → {t[mood]}</p>}
       {practice === "bath" ? (
-        <div className="offer main"><SoundArt /><span><b>{t.resetName}</b><small>{t.mins.replace("{n}", "6")}</small></span></div>
+        <div className="offer main"><SoundArt /><span><b>{t.resetName}</b><small>{t.mins.replace("{n}", new URLSearchParams(location.search).has("quick") ? "2" : "6")}</small></span></div>
       ) : (
         <p className={`chosen style-${practice === "breathing" ? breath : practice}`}>
           {practice === "breathing" ? <BreathArt box={breath === "box"} /> : <StyleArt style={practice} />}
